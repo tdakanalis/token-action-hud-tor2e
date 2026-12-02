@@ -82,6 +82,21 @@ test('NPC skill adaptation preserves its associated attribute without changing t
     await instance._rollSkill('npc', 'wits', 'npc-skill');
 });
 
+test('Wounded forwards the clicked character and modifiers to the system recovery control', async () => {
+    const actor = {type: 'character', isOwner: true};
+    const instance = handler(actor);
+    const calls = [];
+    utility.eventsProcessing.onToggleEffect = async function(event) {
+        calls.push([this.actor, event.currentTarget.dataset.effectId, event.shiftKey, event.altKey]);
+    };
+    for (const event of [{}, {shiftKey: true}, {altKey: true}]) {
+        await instance._handleActionClick(event, 'health|character|wounded');
+    }
+    assert.deepEqual(calls, [
+        [actor, 'wounded', false, false], [actor, 'wounded', true, false], [actor, 'wounded', false, true]
+    ]);
+});
+
 test('rest delegates with an isolated actor context', async () => {
     const actor = {id: 'resting', isOwner: true};
     const instance = handler(actor);
