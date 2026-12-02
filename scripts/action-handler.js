@@ -439,10 +439,12 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
         }
         async _loadArmours(mode = "equipped") {
-            if(this.actor.type === 'character') {
+            const adversary = this.actor.type === 'adversary';
+            if (adversary && mode !== 'equipped') return;
+            if (this.actor.type === 'character' || adversary) {
                 const armours = Array.from(this.actor.items.filter(e => e.type === 'armour'));
                 const group = mode === "equipped" ? this.GROUP.armours : mode === "dropped" ? this.GROUP.dropped : this.GROUP.unequipped;
-                armours.filter(w => (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(armour => {
+                armours.filter(w => adversary || (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(armour => {
                     let protection = armour?.system?.protection?.value;
                     if (armour.system.group.value === 'head') {
                         protection += 'D';
@@ -453,7 +455,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                         cssClass: "armour",
                         img: armour.img,
                         description: armour.name,
-                        encodedValue: ['armour', 'character', '', armour.id].join(this.delimiter),
+                        encodedValue: ['armour', this.actor.type, '', armour.id].join(this.delimiter),
                         info1: {text: protection},
                     }], group)
                 })
