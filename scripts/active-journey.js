@@ -19,7 +19,10 @@ export function storeJourneyRole(item, changes) {
     const event = changes.system.events.at(-1);
     const previous = item.getFlag(MODULE_ID, 'journeyTarget');
     const role = roleFor(event?.target) ?? (previous?.target === event?.target ? previous?.role : null);
-    foundry.utils.setProperty(changes, `flags.${MODULE_ID}.journeyTarget`, role ? {target: event.target, role} : null);
+    const target = role ? {target: event.target, role, index: changes.system.events.length - 1, type: event.type} : null;
+    if (target ? !Object.entries(target).every(([key, value]) => previous?.[key] === value) : previous) {
+        foundry.utils.setProperty(changes, `flags.${MODULE_ID}.journeyTarget`, target);
+    }
 }
 
 export function latestEvent(item) {

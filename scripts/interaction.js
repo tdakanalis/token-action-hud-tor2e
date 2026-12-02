@@ -21,8 +21,8 @@ function actionContext(target, manager) {
 export function registerInteractions() {
     Hooks.on('preUpdateItem', storeJourneyRole);
     Hooks.on('updateItem', (item, changes) => {
-        if (game.user.isGM || !changes.system?.events || item.type !== 'journey-log' || game.settings.get('tor2e', 'soloMode')) return;
-        const company = communityFor(game.user.character);
+        if (game.user.isGM || !changes.flags?.[MODULE_ID]?.journeyTarget || item.type !== 'journey-log' || game.settings.get('tor2e', 'soloMode')) return;
+        const company = communityFor(null);
         if (pinnedLog(company)?.uuid !== item.uuid) return;
         const event = latestEvent(item);
         if (event?.role && travelAssignments(company)[event.role]?.some(hero => hero.isOwner)) {
