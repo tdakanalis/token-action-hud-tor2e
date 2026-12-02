@@ -146,6 +146,28 @@ test('the HUD does not dispatch Game Control Loremaster tools, even for GMs', as
     await handleFeatureAction({actor: {isOwner: true, type: 'character'}}, 'integration', ['macro_communaute_ajouteprogression']);
 });
 
+test('Engage follows the controlled tokens and rechecks the encounter at click time', async () => {
+    setup();
+    const calls = [];
+    const combat = {uuid: 'Combat.selected', engagementAction: encounter => calls.push(encounter)};
+    const token = encounter => ({document: {findCombat: () => ({combat: encounter})}});
+    const controlled = [token(combat)];
+    globalThis.canvas = {tokens: {controlled}};
+    const actions = [];
+    const handler = {delimiter: '|', GROUP: {combat: {id: 'combat'}}, addGroup() {}, addActions: values => actions.push(...values)};
+    try {
+        await loadFeatures(handler);
+        assert.equal(actions.length, 0);
+        controlled.push(token(combat));
+        await loadFeatures(handler);
+        assert.deepEqual(actions.map(action => action.encodedValue), ['hud|engage|Combat.selected']);
+        await handleFeatureAction(handler, 'engage', [combat.uuid]);
+        controlled[1] = token({uuid: 'Combat.other'});
+        await handleFeatureAction(handler, 'engage', [combat.uuid]);
+        assert.deepEqual(calls, [combat]);
+    } finally {delete globalThis.canvas;}
+});
+
 test('target controls cannot target invisible tokens', async () => {
     setup();
     globalThis.canvas = {tokens: {get: () => ({visible: false, setTarget: () => assert.fail('hidden target')})}};
