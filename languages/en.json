@@ -45,7 +45,10 @@
         "inactive": "Inactive",
         "active": "Active",
         "disabled": "Disabled",
-        "suppressed": "Suppressed"
+        "suppressed": "Suppressed",
+        "activePatron": "Active patron",
+        "patron": "Patron",
+        "connection": "Connection"
       },
       "stats": {
         "cost": "Cost",

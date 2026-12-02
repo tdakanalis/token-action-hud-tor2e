@@ -208,11 +208,17 @@ export async function loadFeatures(handler) {
             && game.settings.get('tor2e', 'standingActivation') === 'extended';
         for (const item of actor.items.filter(item => item.type === 'undertaking' || (showStandingItems && item.type === 'standing'))) {
             add(group, item.id, item.name, 'sheet', [item.uuid], {img: item.img,
-                info1: {text: item.system.location?.value ?? ''}, info2: {text: String(item.system.year?.value ?? item.system.rating?.value ?? '')}});
+                info1: {text: item.system.location?.value ?? ''}, info2: {text: String(item.system.year?.value ?? item.system.rating?.value ?? '')},
+                info3: {text: item.type === 'undertaking' && item.system.active?.value ? label('states.active') : ''}});
         }
-        if (community) for (const contact of [...community.system.patrons ?? [], ...community.system.connections ?? []]) {
-            const document = game.actors.get(contact.id);
-            if (canView(document)) add(group, contact.id, document.name, 'sheet', [document.uuid], {img: document.img});
+        if (community) for (const role of ['patron', 'connection']) {
+            for (const contact of community.system[role + 's'] ?? []) {
+                const document = game.actors.get(contact.id);
+                if (!canView(document)) continue;
+                const marker = role === 'patron' && contact.isActivePatron ? 'activePatron' : role;
+                add(group, contact.id, document.name, 'sheet', [document.uuid], {img: document.img,
+                    info1: {text: label('states.' + marker)}});
+            }
         }
     }
 }
