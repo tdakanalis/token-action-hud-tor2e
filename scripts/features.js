@@ -179,7 +179,9 @@ export async function loadFeatures(handler) {
     }
     if (actor && canView(actor)) {
         const group = addGroup('fellowshipPhase', 'community');
-        for (const item of actor.items.filter(item => ['undertaking', 'standing'].includes(item.type))) {
+        const showStandingItems = game.settings.settings?.has('tor2e.standingActivation')
+            && game.settings.get('tor2e', 'standingActivation') === 'extended';
+        for (const item of actor.items.filter(item => item.type === 'undertaking' || (showStandingItems && item.type === 'standing'))) {
             add(group, item.id, item.name, 'sheet', [item.uuid], {img: item.img,
                 info1: {text: item.system.location?.value ?? ''}, info2: {text: String(item.system.year?.value ?? item.system.rating?.value ?? '')}});
         }
