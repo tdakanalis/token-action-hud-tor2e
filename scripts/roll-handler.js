@@ -89,6 +89,14 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
 
             switch(typeAction) {
+                case 'itemSkill': {
+                    const item = this.actor?.items.get(macroSubType);
+                    if (this.actor?.type === 'character' && game.settings.get('tor2e', 'extendedWeaponSelection')
+                        && item?.type === 'skill' && item.system.group.value === 'combat') {
+                        await this._rollItemSkill(item, 'strength');
+                    }
+                    break;
+                }
                 case 'adversarySkill': {
                     const skill = this.actor?.system.skills?.[macroType];
                     if (this.actor?.type === 'adversary' && game.settings.get('tor2e', 'useAdversarySkills') && skill?.label) {
@@ -291,19 +299,22 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                 await rollCommonSkill(this.actor, skill, !this.isShift);
             } else if(typeActor === 'npc') {
                 const item = this.actor.items.find(i => i.type === 'skill' && (i.id === skill || i.name === skill));
-                if (!item) return;
-                const currentTarget = {
-                    dataset: {
-                        actionValue: String(item.system.value),
-                        associateAttributeName: item.system.associatedStat?.value,
-                        actionFavouredValue: String(Boolean(item.system.favoured?.value))
-                    },
-                    closest: () => ({dataset: {itemId: item.id}})
-                };
-                await tor2eUtilities.eventsProcessing.onItemName.call({actor: this.actor}, {}, {
-                    currentTarget, shiftKey: this.isShift, preventDefault() {}
-                });
+                if (item) await this._rollItemSkill(item, item.system.associatedStat?.value);
             }
+        }
+
+        async _rollItemSkill(item, attribute) {
+            const currentTarget = {
+                dataset: {
+                    actionValue: String(item.system.value),
+                    associateAttributeName: attribute,
+                    actionFavouredValue: String(Boolean(item.system.favoured?.value))
+                },
+                closest: () => ({dataset: {itemId: item.id}})
+            };
+            await tor2eUtilities.eventsProcessing.onItemName.call({actor: this.actor}, {}, {
+                currentTarget, shiftKey: this.isShift, preventDefault() {}
+            });
         }
 
         async _rollSheetSkill(skill, modifier = 0) {

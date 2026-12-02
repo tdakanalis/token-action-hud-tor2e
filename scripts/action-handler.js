@@ -32,7 +32,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                 const documentMenu = type === 'hud' && (command === 'task' || command === 'roleRoll'
                     || (command === 'sheet' && (id?.includes('.Item.') || id?.startsWith('Item.') || id?.includes('.ActiveEffect.'))));
                 const hasContextMenu = contextMenus && (ordinaryMenu || documentMenu);
-                const hint = ['skill', 'weapon', 'stature', 'proficiency', 'combatAttribute'].includes(type)
+                const hint = ['skill', 'itemSkill', 'weapon', 'stature', 'proficiency', 'combatAttribute'].includes(type)
                     ? label(hasContextMenu ? 'actions.rollHint' : 'actions.rollOnlyHint') : ['resource', 'attribute', 'advancement'].includes(type)
                         ? label('actions.resourceHint') : undefined;
                 const info = Object.fromEntries(['info1', 'info2', 'info3'].map(key => [key,
@@ -460,6 +460,16 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                         encodedValue: ['proficiency', 'character', p].join(this.delimiter),
                         info1: {text: generateDiamonds(proficiency.value)},
                     }], this.GROUP.combatProficiences)
+                }
+                if (game.settings.get('tor2e', 'extendedWeaponSelection')) {
+                    for (const item of this.actor.items.filter(i => i.type === 'skill' && i.system.group?.value === 'combat')) {
+                        this.addActions([{
+                            id: item.id, name: item.name, img: item.img,
+                            encodedValue: ['itemSkill', 'character', '', item.id].join(this.delimiter),
+                            info1: {text: generateDiamonds(item.system.value)},
+                            info2: {text: item.system.favoured?.value ? game.i18n.localize('tor2e.stats.favoured') : ''}
+                        }], this.GROUP.combatProficiences);
+                    }
                 }
             }
         }

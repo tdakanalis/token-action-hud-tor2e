@@ -41,7 +41,7 @@
 | 6 | 6.5 | Clarify the Skirmish stance tooltip | S | 🟢 | |
 | 6 | 6.6 | Apply both player settings to health effects | S | 🟢 | |
 | 6 | 6.7 | Describe the actual Parry and equipment click actions | S | 🟢 | |
-| 6 | 6.8 | Roll custom combat skills through the sheet handler | S | ⚪ | |
+| 6 | 6.8 | Roll custom combat skills through the sheet handler | S | 🟢 | |
 | 6 | 6.9 | Show personal mounts and their Used control | S | ⚪ | |
 | 6 | 6.10 | Show Reputation Points in Simple Standing mode | S | ⚪ | |
 | 6 | 6.11 | Expose adversary armour on the Combat tab | S | ⚪ | |
