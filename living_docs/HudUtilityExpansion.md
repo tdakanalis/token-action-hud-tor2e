@@ -43,7 +43,7 @@
 | 6 | 6.7 | Describe the actual Parry and equipment click actions | S | 🟢 | |
 | 6 | 6.8 | Roll custom combat skills through the sheet handler | S | 🟢 | |
 | 6 | 6.9 | Show personal mounts and their Used control | S | 🟢 | |
-| 6 | 6.10 | Show Reputation Points in Simple Standing mode | S | ⚪ | |
+| 6 | 6.10 | Show Reputation Points in Simple Standing mode | S | 🟢 | |
 | 6 | 6.11 | Expose adversary armour on the Combat tab | S | ⚪ | |
 | 6 | 6.12 | Edit adversary ranks and Favoured flags through native controls | S | ⚪ | |
 | 6 | 6.13 | Mark active patrons and undertakings | S | ⚪ | |

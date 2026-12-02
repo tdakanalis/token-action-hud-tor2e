@@ -287,6 +287,18 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     info1: { text: '' + this.actor.system.adventurePoints.value},
                     info2: { class: "hud-info", text: totalLabel + ' ' + this.actor.system.adventurePoints.total.value}
                 }], this.GROUP.advancement);
+                const reputation = this.actor.system.reputationPoints;
+                if (reputation && game.settings.settings?.has('tor2e.standingActivation')
+                    && game.settings.get('tor2e', 'standingActivation') === 'simple') {
+                    this.addActions([{
+                        id: 'reputationPoints', name: game.i18n.localize(reputation.label),
+                        img: 'systems/tor2e/assets/images/icons/standing.webp',
+                        encodedValue: ['advancement', 'character', 'reputationPoints'].join(this.delimiter),
+                        info1: {text: String(reputation.value)},
+                        info2: {text: totalLabel + ' ' + reputation.total.value},
+                        info3: {text: game.i18n.localize(reputation.rating.label) + ' ' + reputation.rating.value}
+                    }], this.GROUP.advancement);
+                }
                 this.addActions([{
                     id: 'treasure',
                     img: 'systems/tor2e/assets/images/icons/treasure.png',
