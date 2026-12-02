@@ -38,6 +38,10 @@ export function getActiveStatusIds(actor) {
         .filter(Boolean);
 }
 
+export function hasHealthStatus(actor, status) {
+    return actor.hasStatusEffectById?.(status) ?? getActiveStatusIds(actor).includes(status);
+}
+
 export function isAllowedForUser(label) {
     // Loremasters always see everything; the world setting only gates players.
     return game.user.isGM || getSetting(label);

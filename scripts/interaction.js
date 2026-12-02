@@ -1,6 +1,6 @@
 import {MODULE_ID} from './constants.js';
 import {canView, communityFor, label, openSystemSheet, shareSystemItem} from './features.js';
-import {canEditSkills, canSeeEyeAwareness, getSetting, isAllowedForUser} from './utils.js';
+import {canEditSkills, canSeeEyeAwareness, getSetting, hasHealthStatus, isAllowedForUser} from './utils.js';
 
 const enhancedButtons = new WeakSet();
 const sizedMenuGroups = new WeakSet();
@@ -186,9 +186,9 @@ export function registerInteractions() {
             const hope = actor.system.resources?.hope;
             if (hope) addResource(game.i18n.localize(hope.label ?? 'tor2e.actors.stats.hope'), actor.extendedData?.getHopePoint?.() ?? hope.value,
                 hope.max, 'system.resources.hope.value');
-            const conditions = isAllowedForUser('displayPlayerHealthEvents') ? ['weary', 'miserable', 'wounded', 'poisoned'] : [];
+            const conditions = isAllowedForUser('displayPlayerHealthEvents') ? ['weary', 'miserable', 'wounded', 'poisoned', 'daunted'] : [];
             for (const status of conditions) {
-                if (!actor.hasStatusEffectById?.(status)) continue;
+                if (!hasHealthStatus(actor, status)) continue;
                 const badge = document.createElement('span');
                 badge.className = 'tor2e-summary-condition';
                 const definition = CONFIG.statusEffects.find(effect => effect.id === status);

@@ -7,6 +7,7 @@ import {
     getControlledTokens,
     getCurrentCommunity,
     getImage,
+    hasHealthStatus,
     getTargetedTokens,
     isAllowedForUser
 } from "./utils.js";
@@ -608,10 +609,9 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
 
         async _loadHealth() {
             if (['character', 'adversary', 'lore', 'npc'].includes(this.actor.type)) {
-                const activeEffects = getActiveStatusIds(this.actor);
                 this._getHealthStatuses([this.actor]).forEach(s => {
                     this.addActions([
-                        this._buildHealthStatusAction(s, activeEffects.includes(s),
+                        this._buildHealthStatusAction(s, hasHealthStatus(this.actor, s),
                             ['health', this.actor.type, s].join(this.delimiter))
                     ], this.GROUP.health);
                 });
@@ -828,10 +828,9 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         async _loadHealthStatusesForMultiple() {
             const actors = this._getOwnedConditionActors();
             if (!actors.length) return;
-            const activeEffects = actors.flatMap(getActiveStatusIds);
             this._getHealthStatuses(actors).forEach(s => {
                 this.addActions([
-                    this._buildHealthStatusAction(s, activeEffects.includes(s),
+                    this._buildHealthStatusAction(s, actors.some(actor => hasHealthStatus(actor, s)),
                         ['multiple', 'multiple', s].join(this.delimiter))
                 ], this.GROUP.health);
             });

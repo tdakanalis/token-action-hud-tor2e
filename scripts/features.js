@@ -1,4 +1,4 @@
-import {canSeeEyeAwareness, getActiveStatusIds, getControlledTokens, getCurrentCommunity, isAllowedForUser} from './utils.js';
+import {canSeeEyeAwareness, hasHealthStatus, getControlledTokens, getCurrentCommunity, isAllowedForUser} from './utils.js';
 
 const PREFIX = 'tokenActionHud.tor2e.';
 export const label = key => game.i18n.localize(PREFIX + key);
@@ -149,7 +149,7 @@ export async function loadFeatures(handler) {
         const group = addGroup('groupConditions', 'misc');
         for (const status of handler._getHealthStatuses(actors)) {
             const eligible = actors.filter(a => a.type === 'character' || !['miserable', 'daunted'].includes(status));
-            const active = eligible.filter(a => getActiveStatusIds(a).includes(status)).length;
+            const active = eligible.filter(a => hasHealthStatus(a, status)).length;
             const definition = CONFIG.statusEffects.find(effect => effect.id === status);
             const name = game.i18n.localize(definition?.label ?? definition?.name ?? 'tor2e.actors.stateOfHealth.' + status);
             for (const apply of [true, false]) add(group, `${status}_${apply}`, `${label(apply ? 'actions.apply' : 'actions.remove')} ${name}`,
