@@ -360,3 +360,18 @@ dialog.tor2e-action-search {
 .tor2e-action-search [role=option] { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .4rem .55rem; cursor: pointer; border-radius: .2rem; }
 .tor2e-action-search [aria-selected=true], .tor2e-action-search [role=option]:hover { background: #484332; }
 .tor2e-action-search small { color: #ded4b6; }
+#token-action-hud-app .tor2e-find-action {
+    display: inline-flex;
+    width: 1.65rem;
+    height: 1.5rem;
+    margin-inline-end: .3rem;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    pointer-events: auto;
+    cursor: pointer;
+    color: #fff;
+    background: #252824;
+    border: 1px solid #67675d;
+    border-radius: .25rem;
+}

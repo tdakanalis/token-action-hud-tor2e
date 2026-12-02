@@ -77,6 +77,11 @@ export function findAction() {
     input.addEventListener('input', render);
     panel.addEventListener('keydown', event => {
         event.stopPropagation();
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            panel.close();
+            return;
+        }
         if (event.key === 'Enter' || event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault();
             if (event.key === 'Enter') execute(results[selected]);
@@ -99,11 +104,11 @@ export function registerActionSearch() {
         closeSearch();
         activeHud = app;
         const root = app.element?.[0] ?? app.element;
-        const tools = root?.querySelector('[data-part="buttons"]') ?? root?.querySelector('[data-part="characterName"]');
+        const tools = root?.querySelector('[data-part="characterName"]') ?? root?.querySelector('[data-part="groups"]');
         if (!tools || tools.querySelector('.tor2e-find-action') || !root.querySelector(selector)) return;
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'tah-button-icon tor2e-find-action';
+        button.className = 'tor2e-find-action';
         button.title = label('find');
         button.setAttribute('aria-label', button.title);
         button.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';
