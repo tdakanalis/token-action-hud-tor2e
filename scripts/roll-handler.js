@@ -287,11 +287,24 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
         }
 
+        async _rollSheetSkill(skill, modifier = 0) {
+            const dataset = {
+                actionName: game.i18n.localize(skill.label),
+                actionValue: String(skill.value),
+                actionValueBonus: String(modifier),
+                associateAttributeName: skill.roll.associatedAttribute,
+                actionFavouredValue: String(Boolean(skill.favoured?.value))
+            };
+            await tor2eUtilities.eventsProcessing.onSkillName.call({actor: this.actor}, {}, {
+                currentTarget: {dataset}, shiftKey: this.isShift, preventDefault() {}
+            });
+        }
+
         async _rollSpecial(typeActor, special) {
             if(typeActor === 'character' || typeActor === 'adversary') {
                 if (special === 'armour') {
-                    await game.tor2e.macro.utility._executeSkillMacro(this.actor, "Protection", !this.isShift,
-                        label => this.actor.extendedData.getSpecialSkillFrom(label));
+                    const data = this.actor.extendedData;
+                    await this._rollSheetSkill(data.getSpecialSkillFrom('Protection'), data.getProtectionRollModifier?.() ?? 0);
                 } else {
                     await openSystemSheet(this.actor, 'combat', typeActor === 'character'
                         ? 'system.combatAttributes.parry.value' : 'system.parry.value');
