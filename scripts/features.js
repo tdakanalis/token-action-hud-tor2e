@@ -1,3 +1,4 @@
+import {pendingSteps, revealAttack, targetEncounter} from './pending-attacks.js';
 import {canSeeEyeAwareness, hasHealthStatus, getControlledTokens, getCurrentCommunity, isAllowedForUser} from './utils.js';
 
 const PREFIX = 'tokenActionHud.tor2e.';
@@ -131,6 +132,17 @@ export async function loadFeatures(handler) {
         }
         const combatant = handler.token?.document?.findCombat?.()?.combatant ?? handler.token?.combatant;
         if (combatant) {
+            const encounter = targetEncounter(handler.token);
+            let pendingGroup;
+            if (encounter) for (const message of game.messages ?? []) {
+                for (const step of pendingSteps(message, handler.token, encounter, game.user)) {
+                    pendingGroup ??= addGroup('pendingAttacks', 'combat');
+                    const attacker = message.flags.tor2e.attacker?.name ?? '';
+                    add(pendingGroup, step + message.id, label('actions.' + step), 'attackCard', [message.id, step],
+                        {info1: {text: attacker}, info2: {text: new Date(message.timestamp).toLocaleTimeString()},
+                            tooltip: label('actions.attackCardHint')});
+                }
+            }
             const group = addGroup('engagements', 'combat');
             const combat = combatant.parent;
             for (const foe of combatant.getCombatData?.()?.engagedWith ?? []) {
@@ -231,6 +243,7 @@ export function rollCommonSkill(actor, key, interactive) {
 
 export async function handleFeatureAction(handler, command, args) {
     const [id, option, field] = args;
+    if (command === 'attackCard') return revealAttack(game.messages.get(id), handler.token, option);
     if (command === 'sheet') return openSystemSheet(await fromUuid(id), option, field);
     if (command === 'roleRoll') {
         const actor = await fromUuid(id);

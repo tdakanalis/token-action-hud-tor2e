@@ -18,6 +18,11 @@ function actionContext(target, manager) {
 }
 
 export function registerInteractions() {
+    for (const hook of ['createChatMessage', 'updateChatMessage', 'deleteChatMessage']) {
+        Hooks.on(hook, message => {
+            if (message.flags?.tor2e?.combatKey) Hooks.callAll('forceUpdateTokenActionHud');
+        });
+    }
     Hooks.on('tokenActionHudCoreActionContextMenu', (items, manager) => {
         const menu = (name, predicate, run, icon = 'fa-solid fa-arrow-right') => items.push({
             label: 'tokenActionHud.tor2e.actions.' + name,

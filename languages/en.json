@@ -29,6 +29,7 @@
         }
       },
       "groups": {
+        "pendingAttacks": "Resolve this attack",
         "activeEffects": "Active effects",
         "combatTasks": "Combat tasks",
         "engagements": "Engagements",
@@ -56,6 +57,9 @@
         "injury": "Injury"
       },
       "actions": {
+        "protection": "Protection roll",
+        "damage": "Apply damage",
+        "attackCardHint": "Open the original attack in chat. Use the card for Protection or right-click it to apply damage.",
         "toggleMagical": "Toggle magical skill",
         "recoverHope": "Recover Hope from Fellowship",
         "journeyEvent": "Add event with roll",
