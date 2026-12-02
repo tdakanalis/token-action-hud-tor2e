@@ -27,14 +27,14 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             const contextMenus = Number(game.modules.get('token-action-hud-core')?.version?.split('.')[1] ?? 0) >= 1;
             return super.addActions(actions.map(action => {
                 const [type, command, id] = action.encodedValue?.split(this.delimiter) ?? [];
-                const canEditRank = (type === 'skill' || (type === 'proficiency' && id !== 'brawling')) && canEditSkills(this.actor)
+                const canEditRank = ((type === 'skill' || (type === 'proficiency' && id !== 'brawling')) && canEditSkills(this.actor))
                     || canEditAdversaryRank(this.actor, type);
                 const ordinaryMenu = ['weapon', 'armour', 'mount', 'song', 'traits', 'miscellaneous', 'health', 'effect'].includes(type)
                     || canEditRank || (type === 'skill' && command === 'npc');
                 const documentMenu = type === 'hud' && (command === 'task' || command === 'roleRoll'
                     || (command === 'sheet' && (id?.includes('.Item.') || id?.startsWith('Item.') || id?.includes('.ActiveEffect.'))));
                 const hasContextMenu = contextMenus && (ordinaryMenu || documentMenu);
-                const hint = ['skill', 'itemSkill', 'weapon', 'stature', 'proficiency', 'combatAttribute'].includes(type)
+                const hint = ['skill', 'itemSkill', 'adversarySkill', 'weapon', 'stature', 'proficiency', 'combatAttribute'].includes(type)
                     ? label(hasContextMenu ? 'actions.rollHint' : 'actions.rollOnlyHint') : ['resource', 'attribute', 'advancement'].includes(type)
                         ? label('actions.resourceHint') : undefined;
                 const info = Object.fromEntries(['info1', 'info2', 'info3'].map(key => [key,
@@ -351,8 +351,6 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     this.addActions([{
                         id, name: coreModule.api.Utils.i18n(skill.label),
                         encodedValue: ['adversarySkill', 'adversary', id].join(this.delimiter),
-                        tooltip: label(canEditAdversaryRank(this.actor, 'adversarySkill') && Number(game.modules.get('token-action-hud-core')?.version?.split('.')[1] ?? 0) >= 1
-                            ? 'actions.rollHint' : 'actions.rollOnlyHint'),
                         info1: {text: generateDiamonds(skill.value)},
                         info2: {text: skill.favoured?.value ? coreModule.api.Utils.i18n('tor2e.stats.favoured') : ''}
                     }], group);
