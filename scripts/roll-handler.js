@@ -150,7 +150,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     await this._useWeapon(typeActor, macroType, macroSubType)
                     break;
                 case 'health':
-                    await this._setHealthStatus(typeActor, macroType)
+                    await this._setHealthStatus(typeActor, macroType, event)
                     break;
                 case 'effect':
                     await this._setEffect(typeActor, macroType)
@@ -243,8 +243,16 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
         }
 
-        async _setHealthStatus(typeActor, status) {
+        async _setHealthStatus(typeActor, status, event = {}) {
             if (!isAllowedForUser("displayPlayerHealthEvents") || this.actor?.isOwner === false) {
+                return;
+            }
+            if (typeActor === 'character' && status === 'wounded' && tor2eUtilities.eventsProcessing.onToggleEffect) {
+                await tor2eUtilities.eventsProcessing.onToggleEffect.call({actor: this.actor}, {
+                    currentTarget: {dataset: {effectId: status}},
+                    altKey: Boolean(event.altKey || this.isAlt), shiftKey: Boolean(event.shiftKey || this.isShift),
+                    preventDefault() {}
+                });
                 return;
             }
             if (['character', 'adversary', 'lore', 'npc'].includes(typeActor)) {
