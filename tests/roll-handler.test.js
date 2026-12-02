@@ -68,8 +68,13 @@ test('NPC skill adaptation preserves its associated attribute without changing t
         value: 2, associatedStat: {value: 'wits'}, favoured: {value: true}
     }});
     const instance = handler({items: [skill]});
-    game.tor2e.macro.utility._executeSkillMacro = async (_, label, interactive, getSkill) => {
-        assert.deepEqual(getSkill(label), {...skill.system, label: 'Notice', roll: {associatedAttribute: 'wits'}});
+    instance.isShift = true;
+    utility.eventsProcessing.onItemName = async function (_, event) {
+        assert.equal(this.actor, instance.actor);
+        assert.equal(event.currentTarget.closest('.item').dataset.itemId, skill.id);
+        assert.equal(event.currentTarget.dataset.associateAttributeName, 'wits');
+        assert.equal(event.currentTarget.dataset.actionFavouredValue, 'true');
+        assert.equal(event.shiftKey, true);
     };
     await instance._rollSkill('npc', 'wits', 'npc-skill');
 });

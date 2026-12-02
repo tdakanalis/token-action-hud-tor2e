@@ -277,13 +277,19 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                 await game.tor2e.macro.utility.rollSkillMacro(
                     coreModule.api.Utils.i18n('tor2e.commonSkills.' + skill), !this.isShift, {}, this.actor);
             } else if(typeActor === 'npc') {
-                const getSkillFrom = skillId => {
-                    const item = this.actor.items.find(i => i.type === 'skill' && (i.id === skillId || i.name === skillId));
-                    return item ? {...item.system, label: item.name,
-                        roll: {associatedAttribute: item.system.associatedStat?.value},
-                        favoured: item.system.favoured ?? {value: false}} : null;
+                const item = this.actor.items.find(i => i.type === 'skill' && (i.id === skill || i.name === skill));
+                if (!item) return;
+                const currentTarget = {
+                    dataset: {
+                        actionValue: String(item.system.value),
+                        associateAttributeName: item.system.associatedStat?.value,
+                        actionFavouredValue: String(Boolean(item.system.favoured?.value))
+                    },
+                    closest: () => ({dataset: {itemId: item.id}})
                 };
-                await game.tor2e.macro.utility._executeSkillMacro(this.actor, skill, !this.isShift, getSkillFrom, 0)
+                await tor2eUtilities.eventsProcessing.onItemName.call({actor: this.actor}, {}, {
+                    currentTarget, shiftKey: this.isShift, preventDefault() {}
+                });
             }
         }
 
