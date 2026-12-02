@@ -12,7 +12,7 @@ function actionContext(target, manager) {
     const actor = manager.actor;
     const community = type === 'song' ? communityFor(actor) : null;
     const item = type === 'song' ? community?.items.get(key)
-        : ['weapon', 'armour', 'traits', 'miscellaneous'].includes(type) ? actor?.items.get(itemId)
+        : ['weapon', 'armour', 'mount', 'traits', 'miscellaneous'].includes(type) ? actor?.items.get(itemId)
         : type === 'skill' && actorType === 'npc' ? actor?.items.get(itemId) : null;
     return {type, actorType, key, itemId, actor, community, item};
 }
@@ -51,6 +51,8 @@ export function registerInteractions() {
                 c => manager.rollHandler._changeSkillRank(c.actorType, c.type === 'skill' ? c.itemId : c.key, direction, c.type),
                 direction > 0 ? 'fa-solid fa-plus' : 'fa-solid fa-minus');
         }
+        menu('toggleMountUsed', c => c.type === 'mount' && c.item?.type === 'mount' && c.item.isOwner,
+            c => manager.rollHandler._toggleUsedItem(c.actor, c.item), 'fa-solid fa-check');
         menu('toggleUsed', c => c.type === 'song' && c.community?.isOwner,
             c => manager.rollHandler._toggleSongUsed(c.key), 'fa-solid fa-check');
         menu('toggleAbility', c => c.item?.type === 'fell-ability' && c.item.isOwner,

@@ -27,7 +27,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             return super.addActions(actions.map(action => {
                 const [type, command, id] = action.encodedValue?.split(this.delimiter) ?? [];
                 const canEditRank = (type === 'skill' || (type === 'proficiency' && id !== 'brawling')) && canEditSkills(this.actor);
-                const ordinaryMenu = ['weapon', 'armour', 'song', 'traits', 'miscellaneous', 'health', 'effect'].includes(type)
+                const ordinaryMenu = ['weapon', 'armour', 'mount', 'song', 'traits', 'miscellaneous', 'health', 'effect'].includes(type)
                     || canEditRank || (type === 'skill' && command === 'npc');
                 const documentMenu = type === 'hud' && (command === 'task' || command === 'roleRoll'
                     || (command === 'sheet' && (id?.includes('.Item.') || id?.startsWith('Item.') || id?.includes('.ActiveEffect.'))));
@@ -557,6 +557,17 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         }
         async _loadEquipment() {
             if(this.actor.type === 'character') {
+                for (const mount of this.actor.items.filter(item => item.type === 'mount')) {
+                    const used = mount.system.used?.value;
+                    this.addActions([{
+                        id: mount.id, name: mount.name, img: mount.img,
+                        cssClass: used ? 'toggle active' : 'toggle',
+                        tooltip: label('actions.itemSheetHint'),
+                        encodedValue: ['mount', 'character', '', mount.id].join(this.delimiter),
+                        info1: {text: game.i18n.localize('tor2e.items.mount.vigour') + ' ' + mount.system.vigour.value},
+                        info2: {text: used ? game.i18n.localize('tor2e.items.mount.used') : ''}
+                    }], this.GROUP.equipment);
+                }
                 const equipment = this.actor.items.filter(e => e.type === 'miscellaneous');
                 equipment.forEach( item => {
                     let description = item.system.description.value;

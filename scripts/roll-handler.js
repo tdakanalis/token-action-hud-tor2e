@@ -104,6 +104,13 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     }
                     break;
                 }
+                case 'mount': {
+                    const mount = this.actor?.items.get(macroSubType);
+                    if (this.actor?.type !== 'character' || mount?.type !== 'mount') break;
+                    if (this.isAlt) await this._toggleUsedItem(this.actor, mount);
+                    else await openSystemSheet(mount);
+                    break;
+                }
                 case 'armour':
                     await openSystemSheet(this.actor.items.get(macroSubType));
                     break;
@@ -478,13 +485,14 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             if (!community?.isOwner) {
                 return;
             }
-            const song = community.items.get(songId);
-            if (!song) {
-                return;
-            }
-            await tor2eUtilities.eventsProcessing.ontoggleUsedState.call({actor: community}, {}, {
+            await this._toggleUsedItem(community, community.items.get(songId));
+        }
+
+        async _toggleUsedItem(actor, item) {
+            if (!actor?.isOwner || !item || !['mount', 'song'].includes(item.type)) return;
+            await tor2eUtilities.eventsProcessing.ontoggleUsedState.call({actor}, {}, {
                 preventDefault() {}, currentTarget: {
-                    closest: () => ({dataset: {itemId: song.id}}), dataset: {primaryAttribute: 'system.used.value'}
+                    closest: () => ({dataset: {itemId: item.id}}), dataset: {primaryAttribute: 'system.used.value'}
                 }
             });
         }

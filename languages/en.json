@@ -66,6 +66,7 @@
         "increaseRank": "Increase rank",
         "decreaseRank": "Decrease rank",
         "rankHint": "Alt-click the diamonds to increase rank; Alt+Shift-click to decrease. Right-click for named rank controls.",
+        "toggleMountUsed": "Toggle mount used",
         "toggleUsed": "Toggle song used",
         "toggleAbility": "Toggle ability active",
         "abilityResource": "Manage Hate / Resolve",
