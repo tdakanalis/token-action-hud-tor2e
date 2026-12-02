@@ -1,4 +1,4 @@
-import {pendingSteps, revealAttack, targetEncounter} from './pending-attacks.js';
+import {pendingCards, revealAttack, targetEncounter} from './pending-attacks.js';
 import {latestEvent, pinJourney, pinnedLog} from './active-journey.js';
 import {addCompanyRolls, answerRequest, askCompany, reviewRequest} from './company-rolls.js';
 import {canSeeEyeAwareness, hasHealthStatus, getControlledTokens, getCurrentCommunity, isAllowedForUser} from './utils.js';
@@ -137,14 +137,12 @@ export async function loadFeatures(handler) {
         if (combatant) {
             const encounter = targetEncounter(handler.token);
             let pendingGroup;
-            if (encounter) for (const message of game.messages ?? []) {
-                for (const step of pendingSteps(message, handler.token, encounter, game.user)) {
-                    pendingGroup ??= addGroup('pendingAttacks', 'combat');
-                    const attacker = message.flags.tor2e.attacker?.name ?? '';
-                    add(pendingGroup, step + message.id, label('actions.' + step), 'attackCard', [message.id, step],
-                        {info1: {text: attacker}, info2: {text: new Date(message.timestamp).toLocaleTimeString()},
-                            tooltip: label('actions.attackCardHint')});
-                }
+            if (encounter) for (const {message, step, number, timestamp} of pendingCards(game.messages, handler.token, encounter, game.user)) {
+                pendingGroup ??= addGroup('pendingAttacks', 'combat');
+                const attacker = message.flags.tor2e.attacker?.name ?? '';
+                add(pendingGroup, step + message.id, label('actions.' + step), 'attackCard', [message.id, step],
+                    {info1: {text: attacker}, info2: {text: '#' + number},
+                        tooltip: new Date(timestamp).toLocaleTimeString() + ' · ' + label('actions.attackCardHint')});
             }
             const group = addGroup('engagements', 'combat');
             const combat = combatant.parent;

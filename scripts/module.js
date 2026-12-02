@@ -3,8 +3,10 @@ import { TOR2ERollHandler } from './roll-handler.js'
 import {getGroup, getSettings, MODULE_ID} from "./constants.js";
 import {registerInteractions} from './interaction.js';
 import {registerActionSearch} from './action-search.js';
+import {registerAttackOrigins} from './pending-attacks.js';
 
 registerActionSearch();
+registerAttackOrigins();
 
 export let TOR2ESystemManager = null
 
