@@ -42,6 +42,7 @@
       },
       "groups": {
         "pendingAttacks": "Resolve this attack",
+        "activeJourney": "Active journey",
         "companyRolls": "Company rolls",
         "requestedRolls": "Requested rolls",
         "activeEffects": "Active effects",
@@ -72,6 +73,9 @@
       },
       "actions": {
         "protection": "Protection roll",
+        "pinJourney": "Follow journey",
+        "unpinJourney": "Stop following",
+        "recordJourney": "Record event result",
         "damage": "Apply damage",
         "attackCardHint": "Open the original attack in chat. Use the card for Protection or right-click it to apply damage.",
         "toggleMagical": "Toggle magical skill",

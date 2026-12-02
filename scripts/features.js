@@ -1,4 +1,5 @@
 import {pendingSteps, revealAttack, targetEncounter} from './pending-attacks.js';
+import {latestEvent, pinJourney, pinnedLog} from './active-journey.js';
 import {addCompanyRolls, answerRequest, askCompany, reviewRequest} from './company-rolls.js';
 import {canSeeEyeAwareness, hasHealthStatus, getControlledTokens, getCurrentCommunity, isAllowedForUser} from './utils.js';
 
@@ -204,7 +205,29 @@ export async function loadFeatures(handler) {
             }
         }
         const journeyGroup = addGroup('journeys', 'community');
+        const active = !game.settings.get('tor2e', 'soloMode') && pinnedLog(community);
+        if (active) {
+            const group = addGroup('activeJourney', 'community');
+            add(group, 'current_' + active.id, active.name, 'sheet', [active.uuid], {img: active.img});
+            const event = latestEvent(active);
+            for (const [role, members] of Object.entries(travelAssignments(community))) {
+                for (const hero of members.filter(hero => hero.isOwner && (hero.id === actor?.id || actor?.type === 'community'))) {
+                    const skill = roleSkills[role];
+                    const due = event?.role === role;
+                    add(group, 'follow_' + role + hero.id, game.i18n.localize('tor2e.commonSkills.' + skill),
+                        'followRole', [active.id, hero.id, role, due ? String(event.index) : 'role'],
+                        {info1: {text: game.i18n.localize('tor2e.travel.roles.' + role + '.label')},
+                            info2: {text: due ? game.i18n.localize(CONFIG.tor2e.eventTypes[event.type]) : hero.name}});
+                }
+            }
+            if (event && game.user.isGM) add(group, 'record_' + active.id, label('actions.recordJourney'), 'recordJourney', [active.id, String(event.index)]);
+        }
         for (const item of community.items.filter(item => ['journey-log', 'mount'].includes(item.type))) {
+            if (item.type === 'journey-log' && game.user.isGM && !game.settings.get('tor2e', 'soloMode')) {
+                const clear = active?.id === item.id;
+                add(journeyGroup, 'pin_' + item.id, label(clear ? 'actions.unpinJourney' : 'actions.pinJourney'), 'pinJourney',
+                    [item.id, clear ? 'clear' : 'set'], {info1: {text: item.name}});
+            }
             add(journeyGroup, item.id, item.name, 'sheet', [item.uuid], {
                 img: item.img, hasContextMenu: true,
                 info1: {text: item.type === 'mount' ? String(item.system.vigour?.value ?? 0) : item.system.log?.from?.value ?? ''},
@@ -245,6 +268,21 @@ export function rollCommonSkill(actor, key, interactive) {
 
 export async function handleFeatureAction(handler, command, args) {
     const [id, option, field] = args;
+    if (command === 'pinJourney') return pinJourney(communityFor(handler.actor), id, option === 'clear');
+    if (command === 'recordJourney' || command === 'followRole') {
+        const company = communityFor(handler.actor);
+        const log = pinnedLog(company);
+        if (!log || log.id !== id || game.settings.get('tor2e', 'soloMode')) return;
+        const event = latestEvent(log);
+        if (command === 'recordJourney') {
+            if (game.user.isGM && event && String(event.index) === option) return openSystemSheet(log, undefined, `system.events.${event.index}.result`);
+            return;
+        }
+        const hero = travelAssignments(company)[field]?.find(member => member.id === option);
+        if (!hero?.isOwner || (handler.actor?.type !== 'community' && handler.actor?.id !== hero.id)) return;
+        if (args[3] !== 'role' && (event?.role !== field || String(event?.index) !== args[3])) return;
+        return rollCommonSkill(hero, roleSkills[field], true);
+    }
     if (command === 'askCompany') {
         const company = communityFor(handler.actor);
         if (company?.id === id) return askCompany(company);

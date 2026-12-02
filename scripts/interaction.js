@@ -1,5 +1,6 @@
 import {MODULE_ID} from './constants.js';
-import {canView, canViewEffect, communityFor, label, openSystemSheet, shareSystemItem} from './features.js';
+import {latestEvent, pinnedLog, storeJourneyRole} from './active-journey.js';
+import {canView, canViewEffect, communityFor, label, openSystemSheet, roleSkills, travelAssignments, shareSystemItem} from './features.js';
 import {canEditAdversaryRank, canEditSkills, canSeeEyeAwareness, getSetting, hasHealthStatus, isAllowedForUser} from './utils.js';
 
 const enhancedButtons = new WeakSet();
@@ -18,6 +19,16 @@ function actionContext(target, manager) {
 }
 
 export function registerInteractions() {
+    Hooks.on('preUpdateItem', storeJourneyRole);
+    Hooks.on('updateItem', (item, changes) => {
+        if (game.user.isGM || !changes.system?.events || item.type !== 'journey-log' || game.settings.get('tor2e', 'soloMode')) return;
+        const company = communityFor(game.user.character);
+        if (pinnedLog(company)?.uuid !== item.uuid) return;
+        const event = latestEvent(item);
+        if (event?.role && travelAssignments(company)[event.role]?.some(hero => hero.isOwner)) {
+            ui.notifications.info(`${item.name} · ${game.i18n.localize(CONFIG.tor2e.eventTypes[event.type])} · ${game.i18n.localize('tor2e.commonSkills.' + roleSkills[event.role])}`);
+        }
+    });
     for (const hook of ['createChatMessage', 'updateChatMessage', 'deleteChatMessage']) {
         Hooks.on(hook, message => {
             if (message.flags?.tor2e?.combatKey || message.flags?.[MODULE_ID]) Hooks.callAll('forceUpdateTokenActionHud');
@@ -89,7 +100,7 @@ export function registerInteractions() {
     // Ignore Core's layout-only actor flag updates to avoid rebuilding in response to
     // saving the HUD itself. Document changes still refresh community-derived actions.
     Hooks.on('updateActor', (actor, changes) => {
-        if (['system', 'ownership', 'name', 'img', 'type'].some(key => Object.hasOwn(changes, key))) {
+        if (changes.flags?.[MODULE_ID] || ['system', 'ownership', 'name', 'img', 'type'].some(key => Object.hasOwn(changes, key))) {
             Hooks.callAll('forceUpdateTokenActionHud');
         }
     });
