@@ -2,7 +2,7 @@ import {STATS} from "./constants.js";
 import {tor2eUtilities} from "/systems/tor2e/modules/utilities.js";
 import Tor2eSong from "/systems/tor2e/modules/song.js";
 import {Tor2eStance} from "/systems/tor2e/modules/combat/Tor2eStance.js";
-import {canView, checkHopeRecoveryPermission, communityFor, handleFeatureAction, openSystemSheet, shareSystemItem} from './features.js';
+import {canView, checkHopeRecoveryPermission, communityFor, handleFeatureAction, openSystemSheet, rollCommonSkill, shareSystemItem} from './features.js';
 import {canEditSkills, canSeeEyeAwareness, getControlledTokens, getCurrentCommunity, getSetting, getTargetedTokens, isAllowedForUser} from "./utils.js";
 
 export let TOR2ERollHandler = null
@@ -274,8 +274,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
 
         async _rollSkill(typeActor, attr, skill) {
             if(typeActor === 'character') {
-                await game.tor2e.macro.utility.rollSkillMacro(
-                    coreModule.api.Utils.i18n('tor2e.commonSkills.' + skill), !this.isShift, {}, this.actor);
+                await rollCommonSkill(this.actor, skill, !this.isShift);
             } else if(typeActor === 'npc') {
                 const item = this.actor.items.find(i => i.type === 'skill' && (i.id === skill || i.name === skill));
                 if (!item) return;

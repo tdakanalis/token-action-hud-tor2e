@@ -190,13 +190,19 @@ export async function loadFeatures(handler) {
     }
 }
 
+export function rollCommonSkill(actor, key, interactive) {
+    // TOR2E indexes Active Effect bonuses by the stable skill key.
+    return game.tor2e.macro.utility._executeSkillMacro(actor, key, interactive,
+        () => actor.system.commonSkills[key]);
+}
+
 export async function handleFeatureAction(handler, command, args) {
     const [id, option, field] = args;
     if (command === 'sheet') return openSystemSheet(await fromUuid(id), option, field);
     if (command === 'roleRoll') {
         const actor = await fromUuid(id);
         if (!actor?.isOwner || !Object.values(roleSkills).includes(option)) return;
-        return game.tor2e.macro.utility.rollSkillMacro(game.i18n.localize('tor2e.commonSkills.' + option), true, {}, actor);
+        return rollCommonSkill(actor, option, !handler.isShift);
     }
     if (command === 'task') {
         const item = await fromUuid(id);
@@ -204,7 +210,7 @@ export async function handleFeatureAction(handler, command, args) {
         const skill = item.system.associatedSkill?.value;
         await shareSystemItem(handler.actor, item);
         if (!skill || skill === 'none') return;
-        return game.tor2e.macro.utility.rollSkillMacro(game.i18n.localize('tor2e.commonSkills.' + skill), !handler.isShift, {}, handler.actor);
+        return rollCommonSkill(handler.actor, skill, !handler.isShift);
     }
     if (command === 'journeyEvent' && game.user.isGM) {
         const item = await fromUuid(id);

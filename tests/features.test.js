@@ -74,10 +74,11 @@ test('journey-role rolls delegate to the assigned actor rather than the selected
     const actor = {id: 'hero', uuid: 'Actor.hero', isOwner: true};
     game.actors.set(actor.id, actor);
     const calls = [];
-    game.tor2e.macro.utility.rollSkillMacro = async (...args) => calls.push(args);
+    game.tor2e.macro.utility._executeSkillMacro = async (...args) => calls.push(args);
     await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0][3], actor);
+    assert.equal(calls[0][0], actor);
+    assert.equal(calls[0][1], 'travel');
     actor.isOwner = false;
     await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
     assert.equal(calls.length, 1);
@@ -89,7 +90,7 @@ test('combat tasks use system skill rolls', async () => {
     game.items.push(task);
     const actor = {isOwner: true};
     let selected;
-    game.tor2e.macro.utility.rollSkillMacro = async (label, interactive, options, performer) => {selected = performer;};
+    game.tor2e.macro.utility._executeSkillMacro = async performer => {selected = performer;};
     await handleFeatureAction({actor}, 'task', [task.uuid]);
     assert.equal(selected, actor);
 });

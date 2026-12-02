@@ -40,7 +40,10 @@ test('skill rolls explicitly use the HUD actor', async () => {
     const actor = {id: 'hud-actor'};
     const instance = handler(actor);
     let rolledActor;
-    game.tor2e.macro.utility.rollSkillMacro = async (_, interactive, options, selectedActor) => {rolledActor = selectedActor;};
+    game.tor2e.macro.utility._executeSkillMacro = async (selectedActor, key) => {
+        assert.equal(key, 'awe');
+        rolledActor = selectedActor;
+    };
     await instance._rollSkill('character', 'strength', 'awe');
     assert.equal(rolledActor, actor);
 });
@@ -199,7 +202,7 @@ test('Shift-click reaches the system quick-roll path instead of swallowing the a
     const instance = handler({id: 'hero'});
     instance.isShift = true;
     let interactive;
-    game.tor2e.macro.utility.rollSkillMacro = async (_, showOptions) => {interactive = showOptions;};
+    game.tor2e.macro.utility._executeSkillMacro = async (_, key, showOptions) => {interactive = showOptions;};
     await instance._handleActionClick({}, 'skill|character|heart|travel');
     assert.equal(interactive, false);
 });
