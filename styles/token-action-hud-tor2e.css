@@ -340,3 +340,23 @@ body:has(#token-action-hud-app.tor2e-hud[data-tor2e-palette="earth"] .tor2e-acti
 @media (prefers-reduced-motion: reduce) {
     #token-action-hud-app.tor2e-hud #token-action-hud .tah-action-button.tor2e-action { transition: none; }
 }
+
+dialog.tor2e-action-search {
+    position: fixed;
+    inset: 14vh auto auto 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    width: min(28rem, 92vw);
+    padding: .8rem;
+    color: #f5f3ed;
+    background: #232724;
+    border: 1px solid #67675d;
+    border-radius: .5rem;
+    box-shadow: 0 .75rem 3rem #0008;
+}
+.tor2e-action-search::backdrop { background: #1116; }
+.tor2e-action-search input { width: 100%; color: #fff; background: #191c19; }
+.tor2e-action-search [role=listbox] { max-height: 43vh; overflow-y: auto; margin: .55rem 0; }
+.tor2e-action-search [role=option] { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .4rem .55rem; cursor: pointer; border-radius: .2rem; }
+.tor2e-action-search [aria-selected=true], .tor2e-action-search [role=option]:hover { background: #484332; }
+.tor2e-action-search small { color: #ded4b6; }

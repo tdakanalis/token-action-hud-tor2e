@@ -2,6 +2,11 @@
   "tokenActionHud": {
     "tor2e": {
       "macros": "Macros",
+      "search": {
+        "find": "Find a HUD action",
+        "keys": "↑ ↓ to select · Enter to use · Esc to close",
+        "empty": "No matching actions"
+      },
       "rollRequest": {
         "ask": "Ask the company for a roll",
         "send": "Request roll",
