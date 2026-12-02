@@ -215,8 +215,11 @@ export async function handleFeatureAction(handler, command, args) {
     if (command === 'journeyEvent' && game.user.isGM) {
         const item = await fromUuid(id);
         if (!canView(item) || item.type !== 'journey-log') return;
-        const {rollJourneyLogEvent} = await import('/systems/tor2e/modules/applications/sheets/journey-log-sheet.mjs');
-        if (typeof rollJourneyLogEvent === 'function') return rollJourneyLogEvent();
+        const sheet = item.sheet;
+        const addWithRoll = sheet.options?.actions?.addEventWithRoll;
+        if (typeof addWithRoll === 'function') {
+            return addWithRoll.call(sheet, new MouseEvent('click', {altKey: true}));
+        }
         return openSystemSheet(item);
     }
     if (command === 'recoverHope') {

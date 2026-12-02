@@ -55,8 +55,8 @@
       "actions": {
         "toggleMagical": "Toggle magical skill",
         "recoverHope": "Recover Hope from Fellowship",
-        "journeyEvent": "Roll journey event",
-        "journeyEventHint": "Open the system's journey event roll. Use the journey log sheet to record events.",
+        "journeyEvent": "Add event with roll",
+        "journeyEventHint": "Roll a journey event and add it to this log.",
         "openItem": "Open sheet",
         "share": "Share description in chat",
         "equip": "Equip",
