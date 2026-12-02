@@ -58,6 +58,11 @@ export function canEditSkills(actor) {
     return Boolean(actor && (game.user.isGM || actor.isOwner) && isAllowedForUser('allowPlayerCharacterEdits'));
 }
 
+export function canEditAdversaryRank(actor, type) {
+    return game.user.isGM && actor?.type === 'adversary'
+        && (type === 'weapon' || (type === 'adversarySkill' && game.settings.get('tor2e', 'useAdversarySkills')));
+}
+
 export function getCurrentCommunity() {
     // Delegates to the system so the "current community" setting stays a single
     // source of truth; the type guard covers the setting pointing at a stale id.

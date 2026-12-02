@@ -1,6 +1,6 @@
 import {MODULE_ID} from './constants.js';
 import {canView, canViewEffect, communityFor, label, openSystemSheet, shareSystemItem} from './features.js';
-import {canEditSkills, canSeeEyeAwareness, getSetting, hasHealthStatus, isAllowedForUser} from './utils.js';
+import {canEditAdversaryRank, canEditSkills, canSeeEyeAwareness, getSetting, hasHealthStatus, isAllowedForUser} from './utils.js';
 
 const enhancedButtons = new WeakSet();
 const sizedMenuGroups = new WeakSet();
@@ -42,13 +42,16 @@ export function registerInteractions() {
             menu(command, c => ['weapon', 'armour'].includes(c.type) && c.actor?.type === 'character' && c.item?.isOwner,
                 c => manager.rollHandler._setItemStatus(c.item.id, 'system.equipped.value', equipped, 'system.dropped.value', dropped));
         }
-        menu('toggleFavoured', c => c.type === 'skill' && canEditSkills(c.actor),
-            c => manager.rollHandler._toggleFavouredSkill(c.actorType, c.itemId), 'fa-solid fa-star');
+        menu('toggleFavoured', c => (c.type === 'skill' && canEditSkills(c.actor)) || canEditAdversaryRank(c.actor, c.type),
+            c => c.actor.type === 'adversary' ? manager.rollHandler._editAdversarySkill(c.type, c.itemId || c.key)
+                : manager.rollHandler._toggleFavouredSkill(c.actorType, c.itemId), 'fa-solid fa-star');
         menu('toggleMagical', c => c.type === 'skill' && c.actor?.type === 'character' && canEditSkills(c.actor),
             c => manager.rollHandler._toggleMagicalSkill(c.itemId), 'fa-solid fa-wand-magic-sparkles');
         for (const [name, direction] of [['increaseRank', 1], ['decreaseRank', -1]]) {
-            menu(name, c => canEditSkills(c.actor) && (c.type === 'skill' || (c.type === 'proficiency' && c.key !== 'brawling')),
-                c => manager.rollHandler._changeSkillRank(c.actorType, c.type === 'skill' ? c.itemId : c.key, direction, c.type),
+            menu(name, c => canEditAdversaryRank(c.actor, c.type)
+                    || (canEditSkills(c.actor) && (c.type === 'skill' || (c.type === 'proficiency' && c.key !== 'brawling'))),
+                c => c.actor.type === 'adversary' ? manager.rollHandler._editAdversarySkill(c.type, c.itemId || c.key, direction)
+                    : manager.rollHandler._changeSkillRank(c.actorType, c.type === 'skill' ? c.itemId : c.key, direction, c.type),
                 direction > 0 ? 'fa-solid fa-plus' : 'fa-solid fa-minus');
         }
         menu('toggleMountUsed', c => c.type === 'mount' && c.item?.type === 'mount' && c.item.isOwner,

@@ -3,7 +3,7 @@ import {tor2eUtilities} from "/systems/tor2e/modules/utilities.js";
 import Tor2eSong from "/systems/tor2e/modules/song.js";
 import {Tor2eStance} from "/systems/tor2e/modules/combat/Tor2eStance.js";
 import {canView, checkHopeRecoveryPermission, communityFor, handleFeatureAction, openSystemSheet, rollCommonSkill, roleSkills, shareSystemItem, travelAssignments} from './features.js';
-import {canEditSkills, canSeeEyeAwareness, getControlledTokens, getCurrentCommunity, getSetting, getTargetedTokens, isAllowedForUser} from "./utils.js";
+import {canEditAdversaryRank, canEditSkills, canSeeEyeAwareness, getControlledTokens, getCurrentCommunity, getSetting, getTargetedTokens, isAllowedForUser} from "./utils.js";
 
 export let TOR2ERollHandler = null
 
@@ -52,6 +52,11 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
 
             if (this.isAlt || this.isCtrl || this.isShift) {
+                if (this.isAlt && canEditAdversaryRank(this.actor, typeAction)) {
+                    const direction = event.target?.closest?.('.tah-info1') ? (this.isShift ? -1 : 1) : 0;
+                    await this._editAdversarySkill(typeAction, macroSubType || macroType, direction);
+                    return;
+                }
                 if (this.isAlt && ['skill', 'proficiency'].includes(typeAction)
                     && event.target?.closest?.('.tah-info1')) {
                     await this._changeSkillRank(typeActor, typeAction === 'skill' ? macroSubType : macroType,
@@ -446,6 +451,22 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
         }
 
+        async _editAdversarySkill(type, id, direction = 0) {
+            if (!canEditAdversaryRank(this.actor, type)) return;
+            const item = type === 'weapon' ? this.actor.items.get(id) : null;
+            if (type === 'weapon' && item?.type !== 'weapon') return;
+            const skill = item ? item.system.skill : this.actor.system.skills?.[id];
+            if (!skill) return;
+            const path = item ? 'system.skill' : 'system.skills.' + id;
+            if (direction) return this._modifyRank(skill, path + '.value', item, direction);
+            const control = {
+                dataset: {actionFavouredValue: String(Boolean(skill.favoured?.value)), actionFavouredName: path + '.favoured.value'},
+                closest: () => ({dataset: {itemId: item?.id}})
+            };
+            const operation = item ? tor2eUtilities.eventsProcessing.ontoggleFavouredSkillState : tor2eUtilities.eventsProcessing.onSkillName;
+            await operation.call({actor: this.actor}, {}, {currentTarget: control, altKey: true, preventDefault() {}});
+        }
+
         async _changeSkillRank(typeActor, skillId, direction, typeAction = 'skill') {
             if (!canEditSkills(this.actor) || ![-1, 1].includes(direction)) return;
             const item = typeActor === 'npc' ? this.actor.items.get(skillId) : null;
@@ -454,6 +475,10 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             if (!skill || (typeAction === 'proficiency' && skillId === 'brawling')) return;
             const field = typeActor === 'npc' ? 'system.value'
                 : `system.${typeAction === 'proficiency' ? 'combatProficiencies' : 'commonSkills'}.${skillId}.value`;
+            await this._modifyRank(skill, field, item, direction);
+        }
+
+        async _modifyRank(skill, field, item, direction) {
             // Supply the metadata of TOR2E's six-diamond rank control. Its existing
             // processor owns bounds, modifier behavior and document persistence.
             const control = {
@@ -461,7 +486,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                 closest: () => ({dataset: {itemId: item?.id}})
             };
             const event = {currentTarget: control, altKey: true, shiftKey: direction < 0, preventDefault() {}};
-            const operation = typeActor === 'npc'
+            const operation = item
                 ? tor2eUtilities.eventsProcessing.onItemSkillModify : tor2eUtilities.eventsProcessing.onSkillModify;
             await operation.call({actor: this.actor}, {}, event);
         }
