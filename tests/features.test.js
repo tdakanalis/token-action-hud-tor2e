@@ -191,7 +191,10 @@ test('player effect-detail visibility follows the Loremaster setting', async () 
     setup();
     game.user.isGM = false;
     const actor = {id: 'hero', uuid: 'Actor.hero', type: 'character', isOwner: true, items: [],
-        effects: [{id: 'effect', uuid: 'Actor.hero.ActiveEffect.effect', name: 'Effect'}]};
+        effects: [
+            {id: 'effect', uuid: 'Actor.hero.ActiveEffect.effect', name: 'Effect', isOwner: true, statuses: new Set()},
+            {id: 'wound', uuid: 'Actor.hero.ActiveEffect.wound', name: 'Wounded', isOwner: true, statuses: new Set(['wounded'])}
+        ]};
     const actions = [];
     const handler = {actor, actors: [actor], GROUP: {resources: {}, combat: {}, misc: {}, community: {}},
         delimiter: '|', addGroup() {}, addActions: values => actions.push(...values)};
@@ -200,4 +203,8 @@ test('player effect-detail visibility follows the Loremaster setting', async () 
     game.settings.get = (scope, key) => key === 'displayPlayerEffects';
     await loadFeatures(handler);
     assert.equal(actions.some(action => action.id === 'tor2e_effect'), true);
+    assert.equal(actions.some(action => action.id === 'tor2e_wound'), false);
+    game.settings.get = () => true;
+    await loadFeatures(handler);
+    assert.equal(actions.some(action => action.id === 'tor2e_wound'), true);
 });
