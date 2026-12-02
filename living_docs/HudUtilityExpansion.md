@@ -38,7 +38,7 @@
 | 6 | 6.2 | Make Engage available for selected combatants | S | 🟢 | |
 | 6 | 6.3 | Resolve travel assignments from current company members | S | 🟢 | |
 | 6 | 6.4 | Use TOR2E health state for badges and selection counts | S | 🟢 | |
-| 6 | 6.5 | Clarify the Skirmish stance tooltip | S | ⚪ | |
+| 6 | 6.5 | Clarify the Skirmish stance tooltip | S | 🟢 | |
 | 6 | 6.6 | Apply both player settings to health effects | S | ⚪ | |
 | 6 | 6.7 | Describe the actual Parry and equipment click actions | S | ⚪ | |
 | 6 | 6.8 | Roll custom combat skills through the sheet handler | S | ⚪ | |

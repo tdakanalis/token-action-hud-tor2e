@@ -105,7 +105,7 @@
             "task": "Prepare Shot"
           },
           "skirmish": {
-            "bonus": "Ranged only; Your ranged attacks: -1d; Enemy melee attacks vs you: -1d",
+            "bonus": "Ranged attacks only. Apply the one-die penalties for your ranged attacks and incoming melee attacks manually when applicable.",
             "task": "Gain Ground"
           }
         },
