@@ -634,7 +634,8 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             if (this.actor.type === 'character') {
                 if (this?.actor?.inCombat) {
                     const combatant = this.token?.document?.findCombat?.()?.combatant ?? this.token?.combatant;
-                    const stances = combatant ? (Tor2eTokenHudExtension._buildStances(combatant)?.stances ?? []) : [];
+                    if (!combatant?.parent?.getCombatStep()?.currentStepIsCloseCombat) return;
+                    const stances = Tor2eTokenHudExtension._buildStances(combatant)?.stances ?? [];
                     stances.forEach(s => {
                         const bonusLabel = 'tokenActionHud.' +  s?.stance?.title?.replace(".label", ".bonus");
                         const taskLabel = 'tokenActionHud.' +  s?.stance?.title?.replace(".label", ".task");

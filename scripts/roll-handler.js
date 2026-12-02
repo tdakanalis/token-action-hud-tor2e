@@ -259,10 +259,16 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         async _setStance(typeActor, stanceClass) {
             if(typeActor === 'character') {
                 const combatant = this.token?.document?.findCombat?.()?.combatant ?? this.token?.combatant;
-                const stance = Tor2eStance.from(stanceClass);
-                if (combatant && stance && this.actor.isOwner !== false) {
-                    await combatant.setCombatantStance(stance.toJSON());
+                const combat = combatant?.parent;
+                if (!combat?.getCombatStep()?.currentStepIsCloseCombat || !this.actor.isOwner) return;
+                const current = combatant.getCombatData();
+                if (current.stance.class === stanceClass) return;
+                const stance = Tor2eStance.from(stanceClass)?.toJSON();
+                if (!stance) return;
+                for (const opponent of current.engagedWith ?? []) {
+                    await combat.combatants.get(opponent.tokenId)?.setCombatantStance(stance);
                 }
+                await combatant.setCombatantStance(stance);
             }
         }
 
