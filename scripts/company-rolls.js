@@ -11,8 +11,8 @@ export function companyRequests(messages, actors) {
     const receipts = new Map();
     const invitations = [];
     for (const message of messages ?? []) {
-        if (!visible(message)) continue;
         const {invite, response} = flags(message);
+        if ((!invite && !response) || !visible(message)) continue;
         if (invite && message.author?.isGM && !invite.closed) invitations.push(message);
         if (response && message.author) {
             if (!receipts.has(response)) receipts.set(response, []);
@@ -96,9 +96,13 @@ export async function answerRequest(id, actor, roll) {
     inFlight.add(id);
     try {
         const result = await roll(actor, row.invite.skill, true);
-        if (Number.isFinite(result?.total) && pending()) await ChatMessage.create({
-            whisper: row.message.whisper, content: foundry.utils.escapeHTML(`${actor.name} · ${text('complete')}`),
-            flags: {[MODULE_ID]: {response: id}}
-        });
+        if (Number.isFinite(result?.total) && pending()) {
+            const recipients = game.users.filter(user => row.message.whisper.includes(user.id) &&
+                (user.isGM || actor.testUserPermission(user, 'OWNER')));
+            if (recipients.length) await ChatMessage.create({
+                whisper: recipients.map(user => user.id), content: foundry.utils.escapeHTML(`${actor.name} · ${text('complete')}`),
+                flags: {[MODULE_ID]: {response: id}}
+            });
+        }
     } finally { inFlight.delete(id); }
 }
