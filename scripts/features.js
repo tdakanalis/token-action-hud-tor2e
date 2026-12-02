@@ -1,4 +1,5 @@
 import {pendingSteps, revealAttack, targetEncounter} from './pending-attacks.js';
+import {addCompanyRolls, answerRequest, askCompany, reviewRequest} from './company-rolls.js';
 import {canSeeEyeAwareness, hasHealthStatus, getControlledTokens, getCurrentCommunity, isAllowedForUser} from './utils.js';
 
 const PREFIX = 'tokenActionHud.tor2e.';
@@ -87,6 +88,7 @@ export async function loadFeatures(handler) {
         encodedValue: ['hud', command, ...args].join(handler.delimiter), ...extra
     }], group);
 
+    addCompanyRolls(actor, community, addGroup, add);
     if (actor && canView(actor)) {
         if (actor.type === 'character' && isAllowedForUser('displayPlayerHealthEvents')
             && actor.shouldBeMiserable?.() && !actor.hasStatusEffectById?.('miserable')) {
@@ -243,6 +245,12 @@ export function rollCommonSkill(actor, key, interactive) {
 
 export async function handleFeatureAction(handler, command, args) {
     const [id, option, field] = args;
+    if (command === 'askCompany') {
+        const company = communityFor(handler.actor);
+        if (company?.id === id) return askCompany(company);
+    }
+    if (command === 'reviewRequest') return reviewRequest(id, communityFor(handler.actor));
+    if (command === 'answerRequest') return answerRequest(id, handler.actor, rollCommonSkill);
     if (command === 'attackCard') return revealAttack(game.messages.get(id), handler.token, option);
     if (command === 'sheet') return openSystemSheet(await fromUuid(id), option, field);
     if (command === 'roleRoll') {

@@ -20,7 +20,7 @@ function actionContext(target, manager) {
 export function registerInteractions() {
     for (const hook of ['createChatMessage', 'updateChatMessage', 'deleteChatMessage']) {
         Hooks.on(hook, message => {
-            if (message.flags?.tor2e?.combatKey) Hooks.callAll('forceUpdateTokenActionHud');
+            if (message.flags?.tor2e?.combatKey || message.flags?.[MODULE_ID]) Hooks.callAll('forceUpdateTokenActionHud');
         });
     }
     Hooks.on('tokenActionHudCoreActionContextMenu', (items, manager) => {

@@ -2,6 +2,18 @@
   "tokenActionHud": {
     "tor2e": {
       "macros": "Macros",
+      "rollRequest": {
+        "ask": "Ask the company for a roll",
+        "send": "Request roll",
+        "requested": "Roll requested",
+        "skill": "Common skill",
+        "heroes": "Choose heroes",
+        "missing": "Removed hero",
+        "complete": "Completed",
+        "waiting": "Waiting",
+        "close": "Close request",
+        "keep": "Keep request"
+      },
       "settings": {
         "displayPlayerHealthEvents": {
           "title": "Allow players to apply health statuses",
@@ -30,6 +42,8 @@
       },
       "groups": {
         "pendingAttacks": "Resolve this attack",
+        "companyRolls": "Company rolls",
+        "requestedRolls": "Requested rolls",
         "activeEffects": "Active effects",
         "combatTasks": "Combat tasks",
         "engagements": "Engagements",
