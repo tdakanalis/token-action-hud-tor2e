@@ -2,7 +2,7 @@ import {STATS} from "./constants.js";
 import {tor2eUtilities} from "/systems/tor2e/modules/utilities.js";
 import Tor2eSong from "/systems/tor2e/modules/song.js";
 import {Tor2eStance} from "/systems/tor2e/modules/combat/Tor2eStance.js";
-import {canView, checkHopeRecoveryPermission, communityFor, handleFeatureAction, openSystemSheet, rollCommonSkill, shareSystemItem} from './features.js';
+import {canView, checkHopeRecoveryPermission, communityFor, handleFeatureAction, openSystemSheet, rollCommonSkill, roleSkills, shareSystemItem, travelAssignments} from './features.js';
 import {canEditSkills, canSeeEyeAwareness, getControlledTokens, getCurrentCommunity, getSetting, getTargetedTokens, isAllowedForUser} from "./utils.js";
 
 export let TOR2ERollHandler = null
@@ -124,10 +124,9 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     if (macroType === 'eyeAwareness' && !canSeeEyeAwareness()) break;
                     const community = communityFor(this.actor);
                     if (macroType === 'travel' && this.actor?.type === 'character') {
-                        const skills = {guide: 'travel', hunters: 'hunting', scouts: 'explore', lookouts: 'awareness'};
-                        const members = macroSubType === 'guide' ? [community?.system.travel?.guide] : community?.system.travel?.[macroSubType] ?? [];
-                        if (members.some(member => member?.id === this.actor.id)) {
-                            await this._rollSkill('character', '', skills[macroSubType]);
+                        const members = travelAssignments(community)[macroSubType];
+                        if (!game.settings.get('tor2e', 'soloMode') && members?.some(member => member.id === this.actor.id)) {
+                            await this._rollSkill('character', '', roleSkills[macroSubType]);
                             break;
                         }
                     }

@@ -2,7 +2,7 @@ import {canSeeEyeAwareness, getActiveStatusIds, getControlledTokens, getCurrentC
 
 const PREFIX = 'tokenActionHud.tor2e.';
 export const label = key => game.i18n.localize(PREFIX + key);
-const roleSkills = {guide: 'travel', scouts: 'explore', lookouts: 'awareness', hunters: 'hunting'};
+export const roleSkills = {guide: 'travel', scouts: 'explore', lookouts: 'awareness', hunters: 'hunting'};
 
 function selectedEncounter() {
     const tokens = getControlledTokens();
@@ -21,6 +21,16 @@ export function communityFor(actor) {
     const community = getCurrentCommunity();
     return canView(community) && (!actor || community.system.members.some(member => member.id === actor.id))
         ? community : null;
+}
+
+export function travelAssignments(community) {
+    const assigned = community?.sheet?._assignedMembers?.() ?? community?.system.travel ?? {};
+    const memberIds = new Set(community?.system.members.map(member => member.id));
+    return Object.fromEntries(Object.keys(roleSkills).map(role => {
+        const entries = role === 'guide' ? [assigned.guide] : assigned[role] ?? [];
+        const actors = entries.filter(entry => memberIds.has(entry?.id)).map(entry => game.actors.get(entry.id)).filter(Boolean);
+        return [role, actors];
+    }));
 }
 
 // Native rest also opens Hope recovery. Check both documents before entering
@@ -165,11 +175,10 @@ export async function loadFeatures(handler) {
         }
         // Characters already have the assigned-role controls in the Travel group.
         if (actor?.type === 'community' && !game.settings.get('tor2e', 'soloMode')) {
+            const assigned = travelAssignments(community);
             for (const [role, skill] of Object.entries(roleSkills)) {
-                const assigned = role === 'guide' ? [community.system.travel?.guide] : community.system.travel?.[role] ?? [];
-                for (const member of assigned) {
-                    const character = game.actors.get(member?.id);
-                    if (!character?.isOwner || (actor?.type === 'character' && actor.id !== character.id && !game.user.isGM)) continue;
+                for (const character of assigned[role]) {
+                    if (!character.isOwner) continue;
                     add(groups.travel, `${role}_${character.id}`, `${game.i18n.localize('tor2e.travel.roles.' + role + '.label')} · ${character.name}`,
                         'roleRoll', [character.uuid, skill], {img: character.img});
                 }
@@ -214,7 +223,9 @@ export async function handleFeatureAction(handler, command, args) {
     if (command === 'sheet') return openSystemSheet(await fromUuid(id), option, field);
     if (command === 'roleRoll') {
         const actor = await fromUuid(id);
-        if (!actor?.isOwner || !Object.values(roleSkills).includes(option)) return;
+        const role = Object.keys(roleSkills).find(key => roleSkills[key] === option);
+        if (!actor?.isOwner || !role || game.settings.get('tor2e', 'soloMode')
+            || !travelAssignments(communityFor(handler.actor))[role].some(member => member.id === actor.id)) return;
         return rollCommonSkill(actor, option, !handler.isShift);
     }
     if (command === 'task') {

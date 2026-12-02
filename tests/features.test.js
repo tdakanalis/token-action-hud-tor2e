@@ -73,12 +73,17 @@ test('journey-role rolls delegate to the assigned actor rather than the selected
     setup();
     const actor = {id: 'hero', uuid: 'Actor.hero', isOwner: true};
     game.actors.set(actor.id, actor);
+    const members = [{id: actor.id}];
+    game.tor2e.macro.utility.getCommunity = () => ({type: 'community', isOwner: true, system: {members, travel: {guide: members[0]}}});
     const calls = [];
     game.tor2e.macro.utility._executeSkillMacro = async (...args) => calls.push(args);
     await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
     assert.equal(calls.length, 1);
     assert.equal(calls[0][0], actor);
     assert.equal(calls[0][1], 'travel');
+    members.pop();
+    await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
+    assert.equal(calls.length, 1);
     actor.isOwner = false;
     await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
     assert.equal(calls.length, 1);

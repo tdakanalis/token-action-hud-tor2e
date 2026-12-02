@@ -11,7 +11,7 @@ import {
     isAllowedForUser
 } from "./utils.js";
 import {getGroup, SKILLS} from "./constants.js";
-import {canRecoverHope, canView, communityFor, label, loadFeatures} from './features.js';
+import {canRecoverHope, canView, communityFor, label, loadFeatures, roleSkills, travelAssignments} from './features.js';
 
 import {Tor2eTokenHudExtension} from "/systems/tor2e/modules/hud/Tor2eTokenHudExtension.js";
 
@@ -731,23 +731,17 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         }
         async _loadTravel(community) {
             if (this.actor.type === 'character' && !game.settings.get('tor2e', 'soloMode')) {
-                const travel = community.system.travel ?? {};
-                const labels = {
-                    "hunters": "hunting",
-                    "guide": "travel",
-                    "scouts": "explore",
-                    "lookouts": "awareness",
-                };
-                Object.keys(labels).forEach(role => {
-                    const players = role === 'guide' ? [travel[role]] : travel[role] ?? [];
+                const travel = travelAssignments(community);
+                Object.keys(roleSkills).forEach(role => {
+                    const players = travel[role];
                     const playerNames = players.map(p => p?.name).join(', ');
                     const playerIds = players.map(p => p?.id);
-                    const skill = coreModule.api.Utils.i18n('tor2e.commonSkills.' + labels[role]);
+                    const skill = coreModule.api.Utils.i18n('tor2e.commonSkills.' + roleSkills[role]);
                     const active = playerIds.includes(this.actor.id);
                     this.addActions([{
                         id: role,
                         cssClass: active ? "travelRole active" : "travelRole",
-                        img: 'systems/tor2e/assets/images/icons/skills/skill-' + labels[role] + '.webp',
+                        img: 'systems/tor2e/assets/images/icons/skills/skill-' + roleSkills[role] + '.webp',
                         name: coreModule.api.Utils.i18n('tor2e.travel.roles.' + role + '.label'),
                         encodedValue: ['community','character', 'travel', role].join(this.delimiter),
                         info1: { class: "hud-info", text:  skill},
