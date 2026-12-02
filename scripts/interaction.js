@@ -149,6 +149,11 @@ export function registerInteractions() {
         }
         const header = root?.querySelector('[data-part="characterName"]');
         const actor = app.hudManager?.actor;
+        if (actor?.type === 'adversary') {
+            const weapons = root?.querySelector('[data-nest-id="combat_weapons"]');
+            const title = weapons?.querySelector('.tah-list-subgroup-title-text, .tah-subgroup-button .tah-button-text');
+            if (title) title.textContent = game.i18n.localize('tor2e.actors.sections.weapons');
+        }
         if (!header) return;
         header.querySelector('.tor2e-resource-summary')?.remove();
         if (!canView(actor)) return;
