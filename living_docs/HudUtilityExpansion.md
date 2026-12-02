@@ -35,7 +35,7 @@
 | 5 | 5.4 | Update the user guide after approval | M | 🟢 done | Updated the existing illustrated PDF in its original design, the Markdown quick reference and README. |
 | 5 | 5.5 | Record the as-built architecture and final release checks | S | 🟢 done | HudArchitecture.md and testing/README.md record boundaries and reproduction. Final receipts are in testing/results. |
 | 6 | 6.1 | Delegate Wounded to the character sheet recovery controls | S | 🟢 | |
-| 6 | 6.2 | Make Engage available for selected combatants | S | ⚪ | |
+| 6 | 6.2 | Make Engage available for selected combatants | S | 🟢 | |
 | 6 | 6.3 | Resolve travel assignments from current company members | S | ⚪ | |
 | 6 | 6.4 | Use TOR2E health state for badges and selection counts | S | ⚪ | |
 | 6 | 6.5 | Clarify the Skirmish stance tooltip | S | ⚪ | |

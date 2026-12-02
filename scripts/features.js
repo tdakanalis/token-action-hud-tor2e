@@ -1,8 +1,16 @@
-import {canSeeEyeAwareness, getActiveStatusIds, getCurrentCommunity, isAllowedForUser} from './utils.js';
+import {canSeeEyeAwareness, getActiveStatusIds, getControlledTokens, getCurrentCommunity, isAllowedForUser} from './utils.js';
 
 const PREFIX = 'tokenActionHud.tor2e.';
 export const label = key => game.i18n.localize(PREFIX + key);
 const roleSkills = {guide: 'travel', scouts: 'explore', lookouts: 'awareness', hunters: 'hunting'};
+
+function selectedEncounter() {
+    const tokens = getControlledTokens();
+    if (tokens.length < 2) return null;
+    const combatFor = token => token.document?.findCombat?.()?.combat ?? token.combatant?.parent;
+    const combat = combatFor(tokens[0]);
+    return combat && tokens.every(token => combatFor(token) === combat) ? combat : null;
+}
 
 export function canView(document) {
     return Boolean(document && (document.isOwner || document.testUserPermission?.(game.user, 'OBSERVER')));
@@ -116,10 +124,13 @@ export async function loadFeatures(handler) {
                 add(group, 'target_' + opponent.id, opponent.name, 'target', [opponent.id], {img: opponent.texture?.src});
             }
             add(group, 'clearTargets', label('actions.clearTargets'), 'clearTargets');
-            if (game.user.isGM && typeof combat.engagementAction === 'function') {
-                add(group, 'engage', label('actions.engageSelected'), 'engage', [combat.uuid]);
-            }
+
         }
+    }
+
+    const encounter = game.user.isGM && selectedEncounter();
+    if (encounter?.engagementAction) {
+        add(addGroup('engagements', 'combat'), 'engage', label('actions.engageSelected'), 'engage', [encounter.uuid]);
     }
 
     const actors = [...new Set(handler.actors ?? (actor ? [actor] : []))]
@@ -245,8 +256,8 @@ export async function handleFeatureAction(handler, command, args) {
         return;
     }
     if (command === 'engage' && game.user.isGM) {
-        const combat = await fromUuid(id);
-        if (combat?.scene?.id === globalThis.canvas?.scene?.id) return combat.engagementAction?.(combat);
+        const combat = selectedEncounter();
+        if (combat?.uuid === id) return combat.engagementAction?.(combat);
     }
     if (command === 'condition' && game.user.isGM) {
         const allowed = handler._getHealthStatuses?.(handler.actors ?? []) ?? ['weary', 'wounded', 'poisoned', 'miserable', 'daunted'];
