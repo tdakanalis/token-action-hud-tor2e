@@ -296,7 +296,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         async _useWeapon(typeActor, weapon, itemId) {
             if(typeActor === 'character' || typeActor === 'adversary') {
                 const item = coreModule.api.Utils.getItem(this.actor, itemId);
-                if(item?.system?.equipped?.value){
+                if (item && (typeActor === 'adversary' || item.system?.equipped?.value)) {
                     await this.actor.attackOpponentWith(item.name, {automaticDifficultyRoll: Boolean(this.isShift)});
                 } else if (item) await openSystemSheet(item);
             }

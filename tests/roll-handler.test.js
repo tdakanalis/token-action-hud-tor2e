@@ -132,6 +132,20 @@ test('weapon attack delegates directly to the selected actor', async () => {
     assert.equal(attacked, 'Sword');
 });
 
+test('adversary attacks delegate to TOR2E even for weapons flagged as unequipped', async () => {
+    const calls = [];
+    const instance = handler({type: 'adversary',
+        items: [{id: 'spear', name: 'Jagged Spear', system: {equipped: {value: false}}}],
+        attackOpponentWith: async (...args) => calls.push(args)});
+    await instance._handleActionClick({}, 'weapon|adversary||spear');
+    instance.isShift = true;
+    await instance._handleActionClick({}, 'weapon|adversary||spear');
+    assert.deepEqual(calls, [
+        ['Jagged Spear', {automaticDifficultyRoll: false}],
+        ['Jagged Spear', {automaticDifficultyRoll: true}]
+    ]);
+});
+
 test('dropping equipment updates both fields together and disables its effects', async () => {
     const updates = [];
     const effects = [];

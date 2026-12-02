@@ -86,6 +86,16 @@ test('adversary weapon without a skill keeps the weapon visible', async () => {
     assert.equal(handler.actions[0].info1.text, '◇◇◇◇◇◇');
 });
 
+test('adversary weapons appear once in the attack group regardless of gear flags', async () => {
+    for (const mode of ['equipped', 'unequipped', 'dropped']) {
+        const handler = makeHandler({mode, type: 'adversary', proficiency: {value: 3}});
+        for (const group of ['equipped', 'unequipped', 'dropped']) await handler._loadWeapons(group);
+        assert.deepEqual(handler.actions.map(action => [action.group.id, action.encodedValue]), [
+            ['weapons', 'weapon|adversary||weapon-1']
+        ]);
+    }
+});
+
 function prepareBuild(type) {
     globalThis.game = {
         macros: [], items: [], actors: new Map(), modules: new Map(), user: {isGM: true, targets: new Set()}, settings: {get: () => true},

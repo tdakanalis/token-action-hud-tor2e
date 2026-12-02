@@ -373,13 +373,16 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         }
         async _loadWeapons(mode = "equipped") {
             if(this.actor.type === 'character' || this.actor.type === 'adversary') {
-                const weapons = Array.from(this.actor.items.filter(e => e.type === 'weapon'))
+                const isAdversary = this.actor.type === 'adversary';
+                // TOR2E lets adversaries attack with any weapon on their sheet.
+                if (isAdversary && mode !== "equipped") return;
+                const weapons = this.actor.items.filter(item => item.type === 'weapon');
                 let proficiencies = null;
-                if (this.actor.type === 'character') {
+                if (!isAdversary) {
                     proficiencies = this.actor.extendedData?.getCombatProficiencies();
                 }
                 const group = mode === "equipped" ? this.GROUP.weapons : mode === "dropped" ? this.GROUP.dropped : this.GROUP.unequipped;
-                weapons.filter(w => (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(weapon => {
+                weapons.filter(w => isAdversary || (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(weapon => {
                     let damage = weapon?.system?.damage?.value;
                     let injury = weapon?.system?.injury?.value;
                     const proficiency = proficiencies ? proficiencies.get(weapon?.system?.group?.value) : weapon?.system?.skill;
