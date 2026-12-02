@@ -89,6 +89,13 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
 
             switch(typeAction) {
+                case 'adversarySkill': {
+                    const skill = this.actor?.system.skills?.[macroType];
+                    if (this.actor?.type === 'adversary' && game.settings.get('tor2e', 'useAdversarySkills') && skill?.label) {
+                        await this._rollSheetSkill(skill);
+                    }
+                    break;
+                }
                 case 'armour':
                     await openSystemSheet(this.actor.items.get(macroSubType));
                     break;
@@ -297,7 +304,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                 actionName: game.i18n.localize(skill.label),
                 actionValue: String(skill.value),
                 actionValueBonus: String(modifier),
-                associateAttributeName: skill.roll.associatedAttribute,
+                associateAttributeName: skill.roll?.associatedAttribute,
                 actionFavouredValue: String(Boolean(skill.favoured?.value))
             };
             await tor2eUtilities.eventsProcessing.onSkillName.call({actor: this.actor}, {}, {

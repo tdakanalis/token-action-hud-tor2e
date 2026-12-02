@@ -329,6 +329,18 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
 
                     this.addActions([action], group)
                 })
+            } else if (this.actor.type === 'adversary' && game.settings.get('tor2e', 'useAdversarySkills')) {
+                const group = {id: 'adversarySkills', name: coreModule.api.Utils.i18n('tor2e.actors.sections.skillGroups')};
+                this.addGroup(group, {id: this.GROUP.skills.id}, true);
+                for (const [id, skill] of Object.entries(this.actor.system.skills ?? {})) {
+                    this.addActions([{
+                        id, name: coreModule.api.Utils.i18n(skill.label),
+                        encodedValue: ['adversarySkill', 'adversary', id].join(this.delimiter),
+                        tooltip: label('actions.rollOnlyHint'),
+                        info1: {text: generateDiamonds(skill.value)},
+                        info2: {text: skill.favoured?.value ? coreModule.api.Utils.i18n('tor2e.stats.favoured') : ''}
+                    }], group);
+                }
             } else if(this.actor.type === 'npc') {
                 const availableSkills = new Map(
                     this.actor.items
