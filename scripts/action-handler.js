@@ -385,7 +385,17 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                 weapons.filter(w => isAdversary || (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(weapon => {
                     let damage = weapon?.system?.damage?.value;
                     let injury = weapon?.system?.injury?.value;
-                    const proficiency = proficiencies ? proficiencies.get(weapon?.system?.group?.value) : weapon?.system?.skill;
+                    const weaponSkill = weapon.system?.skill;
+                    const groupName = weapon.system?.group?.value ?? '';
+                    let rank = isAdversary ? weaponSkill?.value : proficiencies?.get(groupName.toLowerCase())?.value;
+                    if (!isAdversary && rank == null && game.settings.get('tor2e', 'extendedWeaponSelection')) {
+                        // The native resolver warns on missing skills. Only call it for a known candidate during rendering.
+                        const namedSkill = weaponSkill?.name ?? '';
+                        if (proficiencies?.has(namedSkill.toLowerCase()) || this.actor.items.some(item =>
+                            item.type === 'skill' && (item.name === groupName || item.name === namedSkill))) {
+                            rank = this.actor.extendedData.getItemFrom(weapon.name, 'weapon')?.value;
+                        }
+                    }
                     const action = {
                         id: weapon.id,
                         cssClass: "weapon",
@@ -393,10 +403,10 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                         img: weapon.img,
                         tooltip: weapon?.system?.description?.value,
                         encodedValue: ['weapon', this.actor.type, '', weapon.id].join(this.delimiter),
-                        info1: {class: "hud-info", text: generateDiamonds(proficiency?.value ?? 0)},
+                        info1: {class: "hud-info", text: generateDiamonds(rank ?? 0)},
                         info2: {class: "hud-info", text: label('stats.damage') + ' ' + damage},
-                        info3: {class: "hud-info", text: label('stats.injury') + ' ' + injury + (proficiency?.favoured?.value ?
-                                '  ' + coreModule.api.Utils.i18n(proficiency?.favoured?.label) : '')},
+                        info3: {class: "hud-info", text: label('stats.injury') + ' ' + injury + (weaponSkill?.favoured?.value ?
+                                '  ' + coreModule.api.Utils.i18n(weaponSkill.favoured.label ?? 'tor2e.stats.favoured') : '')},
                     };
 
                     this.addActions([action], group)

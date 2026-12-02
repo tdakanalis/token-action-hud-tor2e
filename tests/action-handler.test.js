@@ -26,13 +26,14 @@ hooks.deregister();
 delete globalThis.Hooks;
 
 function makeHandler({mode = 'equipped', type = 'character', proficiency, group = 'swords'} = {}) {
+    game.settings = {get: () => false};
     const weapon = {
         id: 'weapon-1', type: 'weapon', name: 'Sword', img: 'sword.webp',
         system: {
             group: {value: group}, equipped: {value: mode === 'equipped'},
             dropped: {value: mode === 'dropped'}, damage: {value: 5},
             injury: {value: 16}, description: {value: 'A sword'},
-            skill: type === 'adversary' ? proficiency : {value: 5}
+            skill: type === 'adversary' ? proficiency : {value: 5, favoured: proficiency?.favoured}
         }
     };
     const handler = new TOR2EActionHandler();
