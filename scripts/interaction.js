@@ -1,5 +1,5 @@
 import {MODULE_ID} from './constants.js';
-import {canView, communityFor, label, openSystemSheet, shareSystemItem} from './features.js';
+import {canView, canViewEffect, communityFor, label, openSystemSheet, shareSystemItem} from './features.js';
 import {canEditSkills, canSeeEyeAwareness, getSetting, hasHealthStatus, isAllowedForUser} from './utils.js';
 
 const enhancedButtons = new WeakSet();
@@ -63,12 +63,13 @@ export function registerInteractions() {
             menu(name, c => c.type === 'effect' && c.actor?.isOwner && isAllowedForUser('displayPlayerEffects'),
                 c => c.actor.toggleStatusEffect(c.key, {active, overlay: getSetting('addOverlayOnEffects')}));
         }
-        menu('openItem', c => c.type === 'hud' && ['sheet', 'task', 'roleRoll'].includes(c.actorType),
+        menu('openItem', c => c.type === 'hud' && ['sheet', 'task', 'roleRoll'].includes(c.actorType)
+            && (!c.key?.includes('.ActiveEffect.') || canViewEffect(c.actor?.effects?.find(effect => effect.uuid === c.key))),
             async c => openSystemSheet(await fromUuid(c.key)), 'fa-solid fa-book-open');
         menu('share', c => c.type === 'hud' && c.actorType === 'task',
             async c => shareSystemItem(c.actor, await fromUuid(c.key)), 'fa-solid fa-comment');
         menu('toggleEffect', c => c.type === 'hud' && c.actorType === 'sheet' && c.actor?.isOwner
-            && Boolean(c.actor.effects?.find(effect => effect.uuid === c.key)) && isAllowedForUser('displayPlayerEffects'),
+            && canViewEffect(c.actor.effects?.find(effect => effect.uuid === c.key)),
             c => {
                 const effect = c.actor.effects.find(effect => effect.uuid === c.key);
                 return effect.update({disabled: !effect.disabled});

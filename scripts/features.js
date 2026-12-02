@@ -16,6 +16,12 @@ export function canView(document) {
     return Boolean(document && (document.isOwner || document.testUserPermission?.(game.user, 'OBSERVER')));
 }
 
+export function canViewEffect(effect) {
+    if (!effect || !isAllowedForUser('displayPlayerEffects') || (!effect.isOwner && !effect.visible)) return false;
+    const health = ['weary', 'wounded', 'poisoned', 'miserable', 'daunted'];
+    return isAllowedForUser('displayPlayerHealthEvents') || !health.some(status => effect.statuses?.has(status));
+}
+
 export function communityFor(actor) {
     if (actor?.type === 'community') return canView(actor) ? actor : null;
     const community = getCurrentCommunity();
@@ -47,8 +53,7 @@ export function checkHopeRecoveryPermission(actor, community) {
 
 export async function openSystemSheet(document, tab, field) {
     if (!canView(document)) return;
-    if (document.documentName === 'ActiveEffect'
-        && (!isAllowedForUser('displayPlayerEffects') || (!document.isOwner && !document.visible))) return;
+    if (document.documentName === 'ActiveEffect' && !canViewEffect(document)) return;
     if (field === 'system.eyeAwareness.value' && !canSeeEyeAwareness()) return;
     const sheet = document.sheet;
     await sheet.render(true);
@@ -90,7 +95,7 @@ export async function loadFeatures(handler) {
         if (isAllowedForUser('displayPlayerEffects') && (actor.effects?.size || actor.effects?.length)) {
             const group = addGroup('activeEffects', 'misc');
             for (const effect of actor.effects) {
-                if (!effect.visible && !actor.isOwner) continue;
+                if (!canViewEffect(effect)) continue;
                 add(group, effect.id, effect.name, 'sheet', [effect.uuid], {
                     img: effect.img ?? effect.icon, hasContextMenu: true,
                     cssClass: `tor2e-action toggle ${effect.disabled || effect.isSuppressed ? '' : 'active'}`,
