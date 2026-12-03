@@ -1,0 +1,56 @@
+{
+  "world": "hud-regression-tests",
+  "versions": {
+    "foundry": "14.367",
+    "system": "6.3.0",
+    "core": "2.1.2"
+  },
+  "browser": "Chromium (Google Chrome)",
+  "roles": [
+    "Loremaster",
+    "Player owning the hero with Observer access to its Community"
+  ],
+  "results": [
+    {
+      "name": "Two hits on one defender",
+      "passed": true,
+      "checked": [
+        "Both native attack-result cards offered Protection to the owner.",
+        "The player had no Apply damage shortcut.",
+        "Following the first card and rolling Protection removed only its Protection prompt.",
+        "The Loremaster applied damage through the second card's TOR2E context menu and its damage prompt disappeared."
+      ]
+    },
+    {
+      "name": "Private company roll request",
+      "passed": true,
+      "checked": [
+        "The Loremaster selected the hero and requested Awareness.",
+        "Cancelling the native dialog kept the prompt available.",
+        "Completing a blind roll generated a blind roll message and a separate whispered completion receipt without a dice total.",
+        "The Loremaster saw completion and closed the request."
+      ]
+    },
+    {
+      "name": "Active journey",
+      "passed": true,
+      "checked": [
+        "The Loremaster pinned a log and rolled a native event.",
+        "The player received a notification for the assigned role and opened the corresponding native skill dialog.",
+        "Record event result focused the current result field. Saving removed the pending recording action.",
+        "The player had no pin control."
+      ]
+    },
+    {
+      "name": "Action search",
+      "passed": true,
+      "checked": [
+        "Alt+K, filtering, arrow navigation and Enter opened the player's native Awareness roll.",
+        "The player could open search through the HUD button.",
+        "Searching for the Loremaster's request action returned no matches.",
+        "Escape closed the filtered dialog."
+      ]
+    }
+  ],
+  "cleanup": "Restored the original scene background, token vision, company ownership, travel assignments and hero Endurance. Removed demo documents and the temporary Loremaster account."
+}

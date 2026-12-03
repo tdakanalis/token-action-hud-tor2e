@@ -47,6 +47,10 @@
 | 6 | 6.11 | Expose adversary armour on the Combat tab | S | 🟢 | |
 | 6 | 6.12 | Edit adversary ranks and Favoured flags through native controls | S | 🟢 | |
 | 6 | 6.13 | Mark active patrons and undertakings | S | 🟢 | |
+| 7 | 7.1 | Resolve a hit from its native combat card | M | 🟢 | Defender Protection and Loremaster damage actions follow individual visible hits in the active encounter. |
+| 7 | 7.2 | Request a common skill roll from company members | M | 🟢 | Each hero receives a private request. The Loremaster sees completion and outstanding participants. |
+| 7 | 7.3 | Follow an active Journey Log | M | 🟢 | A per-company pin connects the assigned role, native skill dialog and event result field. |
+| 7 | 7.4 | Find an action in the current HUD | S | 🟢 | Search the rendered layout by action or group. The default shortcut is Alt + K. |
 
 **Legend:** ⚪ not started · 🟡 working · 🟢 done · 🔴 blocked / needs decision
 **Size:** XS · S · M · L · XL.
