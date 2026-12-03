@@ -6,7 +6,7 @@ Set up one hero and one company. Then use the HUD to call for a roll, run an adv
 
 ![A Loremaster’s map, lantern and carved figures overlooking a valley at dusk, with controls from the current HUD.](illustrations/loremaster-cover.jpg)
 
-This guide includes the upcoming HUD features. On v1.7.3 you can already manage group conditions and open journey logs. Company roll requests, linked attack cards, active journeys and action search arrive with the update.
+For Token Action HUD for TOR2E v1.8.0. This edition covers private company roll requests, linked attack cards, active journeys, and action search. The examples use TOR2E 6.3.0 and Token Action HUD Core 2.1.2.
 
 **In this guide**
 

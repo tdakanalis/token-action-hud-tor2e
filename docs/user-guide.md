@@ -6,7 +6,7 @@ Select your hero, make your first roll, and keep the company moving. Start with 
 
 ![A company of travellers above a river valley with the current character HUD in the foreground.](illustrations/player-cover.jpg)
 
-This guide includes the upcoming HUD features. If your table uses v1.7.3, the action finder, company roll requests, active journey and linked attack cards arrive with the update. You can already roll skills, attack, travel and rest from the menus.
+For Token Action HUD for TOR2E v1.8.0. This edition adds action search, private company roll requests, the active Journey Log, and links to the chat card for each hit.
 
 **In this guide**
 
