@@ -69,6 +69,11 @@ body:has(#token-action-hud-app.tor2e-hud[data-tor2e-palette="earth"] .tor2e-acti
     gap: 8px;
     font-weight: 600;
 }
+/* The floating header can be taller than Core's fixed offset once it contains buttons. */
+#token-action-hud-app.tor2e-hud:not([class*="tah-style-docked-"]) #token-action-hud #tah-character-name {
+    top: auto;
+    bottom: calc(100% + 4px);
+}
 #token-action-hud-app.tor2e-hud .tor2e-resource-summary {
     display: inline-flex;
     gap: 5px;

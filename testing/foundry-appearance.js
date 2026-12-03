@@ -88,6 +88,10 @@ export async function runSmokeTests() {
                     'Default palette leaked into ' + style);
                 check(getComputedStyle(app.element.querySelector('.tah-group-button img')).objectFit === 'contain',
                     'Artwork lost its aspect-ratio protection in ' + style);
+                const search = app.element.querySelector('#tah-character-name .tor2e-find-action');
+                const stats = app.element.querySelector('.tah-group-button[value="stats"]');
+                check(search?.getBoundingClientRect().bottom < stats?.getBoundingClientRect().top,
+                    'Action search overlaps or touches the menu row in ' + style);
             }
         } finally {
             await game.settings.set('token-action-hud-core', 'style', original);
