@@ -2,8 +2,8 @@ import {STATS} from "./constants.js";
 import {tor2eUtilities} from "/systems/tor2e/modules/utilities.js";
 import Tor2eSong from "/systems/tor2e/modules/song.js";
 import {Tor2eStance} from "/systems/tor2e/modules/combat/Tor2eStance.js";
-import {canView, checkHopeRecoveryPermission, communityFor, handleFeatureAction, openSystemSheet, shareSystemItem} from './features.js';
-import {canEditSkills, canSeeEyeAwareness, getControlledTokens, getCurrentCommunity, getSetting, getTargetedTokens, isAllowedForUser} from "./utils.js";
+import {canView, checkHopeRecoveryPermission, communityFor, handleFeatureAction, openSystemSheet, rollCommonSkill, roleSkills, shareSystemItem, travelAssignments} from './features.js';
+import {canEditAdversaryRank, canEditSkills, canSeeEyeAwareness, getControlledTokens, getCurrentCommunity, getSetting, getTargetedTokens, isAllowedForUser} from "./utils.js";
 
 export let TOR2ERollHandler = null
 
@@ -52,6 +52,11 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
 
             if (this.isAlt || this.isCtrl || this.isShift) {
+                if (this.isAlt && canEditAdversaryRank(this.actor, typeAction)) {
+                    const direction = event.target?.closest?.('.tah-info1') ? (this.isShift ? -1 : 1) : 0;
+                    await this._editAdversarySkill(typeAction, macroSubType || macroType, direction);
+                    return;
+                }
                 if (this.isAlt && ['skill', 'proficiency'].includes(typeAction)
                     && event.target?.closest?.('.tah-info1')) {
                     await this._changeSkillRank(typeActor, typeAction === 'skill' ? macroSubType : macroType,
@@ -89,6 +94,28 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
 
             switch(typeAction) {
+                case 'itemSkill': {
+                    const item = this.actor?.items.get(macroSubType);
+                    if (this.actor?.type === 'character' && game.settings.get('tor2e', 'extendedWeaponSelection')
+                        && item?.type === 'skill' && item.system.group.value === 'combat') {
+                        await this._rollItemSkill(item, 'strength');
+                    }
+                    break;
+                }
+                case 'adversarySkill': {
+                    const skill = this.actor?.system.skills?.[macroType];
+                    if (this.actor?.type === 'adversary' && game.settings.get('tor2e', 'useAdversarySkills') && skill?.label) {
+                        await this._rollSheetSkill(skill);
+                    }
+                    break;
+                }
+                case 'mount': {
+                    const mount = this.actor?.items.get(macroSubType);
+                    if (this.actor?.type !== 'character' || mount?.type !== 'mount') break;
+                    if (this.isAlt) await this._toggleUsedItem(this.actor, mount);
+                    else await openSystemSheet(mount);
+                    break;
+                }
                 case 'armour':
                     await openSystemSheet(this.actor.items.get(macroSubType));
                     break;
@@ -117,10 +144,9 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     if (macroType === 'eyeAwareness' && !canSeeEyeAwareness()) break;
                     const community = communityFor(this.actor);
                     if (macroType === 'travel' && this.actor?.type === 'character') {
-                        const skills = {guide: 'travel', hunters: 'hunting', scouts: 'explore', lookouts: 'awareness'};
-                        const members = macroSubType === 'guide' ? [community?.system.travel?.guide] : community?.system.travel?.[macroSubType] ?? [];
-                        if (members.some(member => member?.id === this.actor.id)) {
-                            await this._rollSkill('character', '', skills[macroSubType]);
+                        const members = travelAssignments(community)[macroSubType];
+                        if (!game.settings.get('tor2e', 'soloMode') && members?.some(member => member.id === this.actor.id)) {
+                            await this._rollSkill('character', '', roleSkills[macroSubType]);
                             break;
                         }
                     }
@@ -143,7 +169,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     await this._useWeapon(typeActor, macroType, macroSubType)
                     break;
                 case 'health':
-                    await this._setHealthStatus(typeActor, macroType)
+                    await this._setHealthStatus(typeActor, macroType, event)
                     break;
                 case 'effect':
                     await this._setEffect(typeActor, macroType)
@@ -236,8 +262,16 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
         }
 
-        async _setHealthStatus(typeActor, status) {
+        async _setHealthStatus(typeActor, status, event = {}) {
             if (!isAllowedForUser("displayPlayerHealthEvents") || this.actor?.isOwner === false) {
+                return;
+            }
+            if (typeActor === 'character' && status === 'wounded' && tor2eUtilities.eventsProcessing.onToggleEffect) {
+                await tor2eUtilities.eventsProcessing.onToggleEffect.call({actor: this.actor}, {
+                    currentTarget: {dataset: {effectId: status}},
+                    altKey: Boolean(event.altKey || this.isAlt), shiftKey: Boolean(event.shiftKey || this.isShift),
+                    preventDefault() {}
+                });
                 return;
             }
             if (['character', 'adversary', 'lore', 'npc'].includes(typeActor)) {
@@ -259,33 +293,60 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         async _setStance(typeActor, stanceClass) {
             if(typeActor === 'character') {
                 const combatant = this.token?.document?.findCombat?.()?.combatant ?? this.token?.combatant;
-                const stance = Tor2eStance.from(stanceClass);
-                if (combatant && stance && this.actor.isOwner !== false) {
-                    await combatant.setCombatantStance(stance.toJSON());
+                const combat = combatant?.parent;
+                if (!combat?.getCombatStep()?.currentStepIsCloseCombat || !this.actor.isOwner) return;
+                const current = combatant.getCombatData();
+                if (current.stance.class === stanceClass) return;
+                const stance = Tor2eStance.from(stanceClass)?.toJSON();
+                if (!stance) return;
+                for (const opponent of current.engagedWith ?? []) {
+                    await combat.combatants.get(opponent.tokenId)?.setCombatantStance(stance);
                 }
+                await combatant.setCombatantStance(stance);
             }
         }
 
         async _rollSkill(typeActor, attr, skill) {
             if(typeActor === 'character') {
-                await game.tor2e.macro.utility.rollSkillMacro(
-                    coreModule.api.Utils.i18n('tor2e.commonSkills.' + skill), !this.isShift, {}, this.actor);
+                await rollCommonSkill(this.actor, skill, !this.isShift);
             } else if(typeActor === 'npc') {
-                const getSkillFrom = skillId => {
-                    const item = this.actor.items.find(i => i.type === 'skill' && (i.id === skillId || i.name === skillId));
-                    return item ? {...item.system, label: item.name,
-                        roll: {associatedAttribute: item.system.associatedStat?.value},
-                        favoured: item.system.favoured ?? {value: false}} : null;
-                };
-                await game.tor2e.macro.utility._executeSkillMacro(this.actor, skill, !this.isShift, getSkillFrom, 0)
+                const item = this.actor.items.find(i => i.type === 'skill' && (i.id === skill || i.name === skill));
+                if (item) await this._rollItemSkill(item, item.system.associatedStat?.value);
             }
+        }
+
+        async _rollItemSkill(item, attribute) {
+            const currentTarget = {
+                dataset: {
+                    actionValue: String(item.system.value),
+                    associateAttributeName: attribute,
+                    actionFavouredValue: String(Boolean(item.system.favoured?.value))
+                },
+                closest: () => ({dataset: {itemId: item.id}})
+            };
+            await tor2eUtilities.eventsProcessing.onItemName.call({actor: this.actor}, {}, {
+                currentTarget, shiftKey: this.isShift, preventDefault() {}
+            });
+        }
+
+        async _rollSheetSkill(skill, modifier = 0) {
+            const dataset = {
+                actionName: game.i18n.localize(skill.label),
+                actionValue: String(skill.value),
+                actionValueBonus: String(modifier),
+                associateAttributeName: skill.roll?.associatedAttribute,
+                actionFavouredValue: String(Boolean(skill.favoured?.value))
+            };
+            await tor2eUtilities.eventsProcessing.onSkillName.call({actor: this.actor}, {}, {
+                currentTarget: {dataset}, shiftKey: this.isShift, preventDefault() {}
+            });
         }
 
         async _rollSpecial(typeActor, special) {
             if(typeActor === 'character' || typeActor === 'adversary') {
                 if (special === 'armour') {
-                    await game.tor2e.macro.utility._executeSkillMacro(this.actor, "Protection", !this.isShift,
-                        label => this.actor.extendedData.getSpecialSkillFrom(label));
+                    const data = this.actor.extendedData;
+                    await this._rollSheetSkill(data.getSpecialSkillFrom('Protection'), data.getProtectionRollModifier?.() ?? 0);
                 } else {
                     await openSystemSheet(this.actor, 'combat', typeActor === 'character'
                         ? 'system.combatAttributes.parry.value' : 'system.parry.value');
@@ -296,7 +357,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         async _useWeapon(typeActor, weapon, itemId) {
             if(typeActor === 'character' || typeActor === 'adversary') {
                 const item = coreModule.api.Utils.getItem(this.actor, itemId);
-                if(item?.system?.equipped?.value){
+                if (item && (typeActor === 'adversary' || item.system?.equipped?.value)) {
                     await this.actor.attackOpponentWith(item.name, {automaticDifficultyRoll: Boolean(this.isShift)});
                 } else if (item) await openSystemSheet(item);
             }
@@ -390,6 +451,22 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
         }
 
+        async _editAdversarySkill(type, id, direction = 0) {
+            if (!canEditAdversaryRank(this.actor, type)) return;
+            const item = type === 'weapon' ? this.actor.items.get(id) : null;
+            if (type === 'weapon' && item?.type !== 'weapon') return;
+            const skill = item ? item.system.skill : this.actor.system.skills?.[id];
+            if (!skill) return;
+            const path = item ? 'system.skill' : 'system.skills.' + id;
+            if (direction) return this._modifyRank(skill, path + '.value', item, direction);
+            const control = {
+                dataset: {actionFavouredValue: String(Boolean(skill.favoured?.value)), actionFavouredName: path + '.favoured.value'},
+                closest: () => ({dataset: {itemId: item?.id}})
+            };
+            const operation = item ? tor2eUtilities.eventsProcessing.ontoggleFavouredSkillState : tor2eUtilities.eventsProcessing.onSkillName;
+            await operation.call({actor: this.actor}, {}, {currentTarget: control, altKey: true, preventDefault() {}});
+        }
+
         async _changeSkillRank(typeActor, skillId, direction, typeAction = 'skill') {
             if (!canEditSkills(this.actor) || ![-1, 1].includes(direction)) return;
             const item = typeActor === 'npc' ? this.actor.items.get(skillId) : null;
@@ -398,6 +475,10 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             if (!skill || (typeAction === 'proficiency' && skillId === 'brawling')) return;
             const field = typeActor === 'npc' ? 'system.value'
                 : `system.${typeAction === 'proficiency' ? 'combatProficiencies' : 'commonSkills'}.${skillId}.value`;
+            await this._modifyRank(skill, field, item, direction);
+        }
+
+        async _modifyRank(skill, field, item, direction) {
             // Supply the metadata of TOR2E's six-diamond rank control. Its existing
             // processor owns bounds, modifier behavior and document persistence.
             const control = {
@@ -405,7 +486,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                 closest: () => ({dataset: {itemId: item?.id}})
             };
             const event = {currentTarget: control, altKey: true, shiftKey: direction < 0, preventDefault() {}};
-            const operation = typeActor === 'npc'
+            const operation = item
                 ? tor2eUtilities.eventsProcessing.onItemSkillModify : tor2eUtilities.eventsProcessing.onSkillModify;
             await operation.call({actor: this.actor}, {}, event);
         }
@@ -429,13 +510,14 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             if (!community?.isOwner) {
                 return;
             }
-            const song = community.items.get(songId);
-            if (!song) {
-                return;
-            }
-            await tor2eUtilities.eventsProcessing.ontoggleUsedState.call({actor: community}, {}, {
+            await this._toggleUsedItem(community, community.items.get(songId));
+        }
+
+        async _toggleUsedItem(actor, item) {
+            if (!actor?.isOwner || !item || !['mount', 'song'].includes(item.type)) return;
+            await tor2eUtilities.eventsProcessing.ontoggleUsedState.call({actor}, {}, {
                 preventDefault() {}, currentTarget: {
-                    closest: () => ({dataset: {itemId: song.id}}), dataset: {primaryAttribute: 'system.used.value'}
+                    closest: () => ({dataset: {itemId: item.id}}), dataset: {primaryAttribute: 'system.used.value'}
                 }
             });
         }

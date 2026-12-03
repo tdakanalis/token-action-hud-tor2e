@@ -73,11 +73,17 @@ test('journey-role rolls delegate to the assigned actor rather than the selected
     setup();
     const actor = {id: 'hero', uuid: 'Actor.hero', isOwner: true};
     game.actors.set(actor.id, actor);
+    const members = [{id: actor.id}];
+    game.tor2e.macro.utility.getCommunity = () => ({type: 'community', isOwner: true, system: {members, travel: {guide: members[0]}}});
     const calls = [];
-    game.tor2e.macro.utility.rollSkillMacro = async (...args) => calls.push(args);
+    game.tor2e.macro.utility._executeSkillMacro = async (...args) => calls.push(args);
     await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0][3], actor);
+    assert.equal(calls[0][0], actor);
+    assert.equal(calls[0][1], 'travel');
+    members.pop();
+    await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
+    assert.equal(calls.length, 1);
     actor.isOwner = false;
     await handleFeatureAction({}, 'roleRoll', [actor.uuid, 'travel']);
     assert.equal(calls.length, 1);
@@ -89,7 +95,7 @@ test('combat tasks use system skill rolls', async () => {
     game.items.push(task);
     const actor = {isOwner: true};
     let selected;
-    game.tor2e.macro.utility.rollSkillMacro = async (label, interactive, options, performer) => {selected = performer;};
+    game.tor2e.macro.utility._executeSkillMacro = async performer => {selected = performer;};
     await handleFeatureAction({actor}, 'task', [task.uuid]);
     assert.equal(selected, actor);
 });
@@ -140,6 +146,28 @@ test('the HUD does not dispatch Game Control Loremaster tools, even for GMs', as
     await handleFeatureAction({actor: {isOwner: true, type: 'character'}}, 'integration', ['macro_communaute_ajouteprogression']);
 });
 
+test('Engage follows the controlled tokens and rechecks the encounter at click time', async () => {
+    setup();
+    const calls = [];
+    const combat = {uuid: 'Combat.selected', engagementAction: encounter => calls.push(encounter)};
+    const token = encounter => ({document: {findCombat: () => ({combat: encounter})}});
+    const controlled = [token(combat)];
+    globalThis.canvas = {tokens: {controlled}};
+    const actions = [];
+    const handler = {delimiter: '|', GROUP: {combat: {id: 'combat'}}, addGroup() {}, addActions: values => actions.push(...values)};
+    try {
+        await loadFeatures(handler);
+        assert.equal(actions.length, 0);
+        controlled.push(token(combat));
+        await loadFeatures(handler);
+        assert.deepEqual(actions.map(action => action.encodedValue), ['hud|engage|Combat.selected']);
+        await handleFeatureAction(handler, 'engage', [combat.uuid]);
+        controlled[1] = token({uuid: 'Combat.other'});
+        await handleFeatureAction(handler, 'engage', [combat.uuid]);
+        assert.deepEqual(calls, [combat]);
+    } finally {delete globalThis.canvas;}
+});
+
 test('target controls cannot target invisible tokens', async () => {
     setup();
     globalThis.canvas = {tokens: {get: () => ({visible: false, setTarget: () => assert.fail('hidden target')})}};
@@ -185,7 +213,10 @@ test('player effect-detail visibility follows the Loremaster setting', async () 
     setup();
     game.user.isGM = false;
     const actor = {id: 'hero', uuid: 'Actor.hero', type: 'character', isOwner: true, items: [],
-        effects: [{id: 'effect', uuid: 'Actor.hero.ActiveEffect.effect', name: 'Effect'}]};
+        effects: [
+            {id: 'effect', uuid: 'Actor.hero.ActiveEffect.effect', name: 'Effect', isOwner: true, statuses: new Set()},
+            {id: 'wound', uuid: 'Actor.hero.ActiveEffect.wound', name: 'Wounded', isOwner: true, statuses: new Set(['wounded'])}
+        ]};
     const actions = [];
     const handler = {actor, actors: [actor], GROUP: {resources: {}, combat: {}, misc: {}, community: {}},
         delimiter: '|', addGroup() {}, addActions: values => actions.push(...values)};
@@ -194,4 +225,8 @@ test('player effect-detail visibility follows the Loremaster setting', async () 
     game.settings.get = (scope, key) => key === 'displayPlayerEffects';
     await loadFeatures(handler);
     assert.equal(actions.some(action => action.id === 'tor2e_effect'), true);
+    assert.equal(actions.some(action => action.id === 'tor2e_wound'), false);
+    game.settings.get = () => true;
+    await loadFeatures(handler);
+    assert.equal(actions.some(action => action.id === 'tor2e_wound'), true);
 });

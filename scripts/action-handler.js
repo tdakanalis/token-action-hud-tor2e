@@ -1,5 +1,6 @@
 import {
     canEditSkills,
+    canEditAdversaryRank,
     canSeeEyeAwareness,
     capitalizeFirstLetter,
     generateDiamonds,
@@ -7,11 +8,12 @@ import {
     getControlledTokens,
     getCurrentCommunity,
     getImage,
+    hasHealthStatus,
     getTargetedTokens,
     isAllowedForUser
 } from "./utils.js";
 import {getGroup, SKILLS} from "./constants.js";
-import {canRecoverHope, canView, communityFor, label, loadFeatures} from './features.js';
+import {canRecoverHope, canView, communityFor, label, loadFeatures, roleSkills, travelAssignments} from './features.js';
 
 import {Tor2eTokenHudExtension} from "/systems/tor2e/modules/hud/Tor2eTokenHudExtension.js";
 
@@ -25,13 +27,14 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             const contextMenus = Number(game.modules.get('token-action-hud-core')?.version?.split('.')[1] ?? 0) >= 1;
             return super.addActions(actions.map(action => {
                 const [type, command, id] = action.encodedValue?.split(this.delimiter) ?? [];
-                const canEditRank = (type === 'skill' || (type === 'proficiency' && id !== 'brawling')) && canEditSkills(this.actor);
-                const ordinaryMenu = ['weapon', 'armour', 'song', 'traits', 'miscellaneous', 'health', 'effect'].includes(type)
+                const canEditRank = ((type === 'skill' || (type === 'proficiency' && id !== 'brawling')) && canEditSkills(this.actor))
+                    || canEditAdversaryRank(this.actor, type);
+                const ordinaryMenu = ['weapon', 'armour', 'mount', 'song', 'traits', 'miscellaneous', 'health', 'effect'].includes(type)
                     || canEditRank || (type === 'skill' && command === 'npc');
                 const documentMenu = type === 'hud' && (command === 'task' || command === 'roleRoll'
                     || (command === 'sheet' && (id?.includes('.Item.') || id?.startsWith('Item.') || id?.includes('.ActiveEffect.'))));
                 const hasContextMenu = contextMenus && (ordinaryMenu || documentMenu);
-                const hint = ['skill', 'weapon', 'stature', 'proficiency', 'combatAttribute'].includes(type)
+                const hint = ['skill', 'itemSkill', 'adversarySkill', 'weapon', 'stature', 'proficiency', 'combatAttribute'].includes(type)
                     ? label(hasContextMenu ? 'actions.rollHint' : 'actions.rollOnlyHint') : ['resource', 'attribute', 'advancement'].includes(type)
                         ? label('actions.resourceHint') : undefined;
                 const info = Object.fromEntries(['info1', 'info2', 'info3'].map(key => [key,
@@ -286,6 +289,18 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     info1: { text: '' + this.actor.system.adventurePoints.value},
                     info2: { class: "hud-info", text: totalLabel + ' ' + this.actor.system.adventurePoints.total.value}
                 }], this.GROUP.advancement);
+                const reputation = this.actor.system.reputationPoints;
+                if (reputation && game.settings.settings?.has('tor2e.standingActivation')
+                    && game.settings.get('tor2e', 'standingActivation') === 'simple') {
+                    this.addActions([{
+                        id: 'reputationPoints', name: game.i18n.localize(reputation.label),
+                        img: 'systems/tor2e/assets/images/icons/standing.webp',
+                        encodedValue: ['advancement', 'character', 'reputationPoints'].join(this.delimiter),
+                        info1: {text: String(reputation.value)},
+                        info2: {text: totalLabel + ' ' + reputation.total.value},
+                        info3: {text: game.i18n.localize(reputation.rating.label) + ' ' + reputation.rating.value}
+                    }], this.GROUP.advancement);
+                }
                 this.addActions([{
                     id: 'treasure',
                     img: 'systems/tor2e/assets/images/icons/treasure.png',
@@ -329,6 +344,17 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
 
                     this.addActions([action], group)
                 })
+            } else if (this.actor.type === 'adversary' && game.settings.get('tor2e', 'useAdversarySkills')) {
+                const group = {id: 'adversarySkills', name: coreModule.api.Utils.i18n('tor2e.actors.sections.skillGroups')};
+                this.addGroup(group, {id: this.GROUP.skills.id}, true);
+                for (const [id, skill] of Object.entries(this.actor.system.skills ?? {})) {
+                    this.addActions([{
+                        id, name: coreModule.api.Utils.i18n(skill.label),
+                        encodedValue: ['adversarySkill', 'adversary', id].join(this.delimiter),
+                        info1: {text: generateDiamonds(skill.value)},
+                        info2: {text: skill.favoured?.value ? coreModule.api.Utils.i18n('tor2e.stats.favoured') : ''}
+                    }], group);
+                }
             } else if(this.actor.type === 'npc') {
                 const availableSkills = new Map(
                     this.actor.items
@@ -373,27 +399,40 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         }
         async _loadWeapons(mode = "equipped") {
             if(this.actor.type === 'character' || this.actor.type === 'adversary') {
-                const weapons = Array.from(this.actor.items.filter(e => e.type === 'weapon'))
+                const isAdversary = this.actor.type === 'adversary';
+                // TOR2E lets adversaries attack with any weapon on their sheet.
+                if (isAdversary && mode !== "equipped") return;
+                const weapons = this.actor.items.filter(item => item.type === 'weapon');
                 let proficiencies = null;
-                if (this.actor.type === 'character') {
+                if (!isAdversary) {
                     proficiencies = this.actor.extendedData?.getCombatProficiencies();
                 }
                 const group = mode === "equipped" ? this.GROUP.weapons : mode === "dropped" ? this.GROUP.dropped : this.GROUP.unequipped;
-                weapons.filter(w => (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(weapon => {
+                weapons.filter(w => isAdversary || (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(weapon => {
                     let damage = weapon?.system?.damage?.value;
                     let injury = weapon?.system?.injury?.value;
-                    const proficiency = proficiencies ? proficiencies.get(weapon?.system?.group?.value) : weapon?.system?.skill;
+                    const weaponSkill = weapon.system?.skill;
+                    const groupName = weapon.system?.group?.value ?? '';
+                    let rank = isAdversary ? weaponSkill?.value : proficiencies?.get(groupName.toLowerCase())?.value;
+                    if (!isAdversary && rank == null && game.settings.get('tor2e', 'extendedWeaponSelection')) {
+                        // The native resolver warns on missing skills. Only call it for a known candidate during rendering.
+                        const namedSkill = weaponSkill?.name ?? '';
+                        if (proficiencies?.has(namedSkill.toLowerCase()) || this.actor.items.some(item =>
+                            item.type === 'skill' && (item.name === groupName || item.name === namedSkill))) {
+                            rank = this.actor.extendedData.getItemFrom(weapon.name, 'weapon')?.value;
+                        }
+                    }
                     const action = {
                         id: weapon.id,
                         cssClass: "weapon",
                         name: weapon.name,
                         img: weapon.img,
-                        tooltip: weapon?.system?.description?.value,
+                        tooltip: weapon?.system?.description?.value || (mode !== 'equipped' ? label('actions.itemSheetHint') : undefined),
                         encodedValue: ['weapon', this.actor.type, '', weapon.id].join(this.delimiter),
-                        info1: {class: "hud-info", text: generateDiamonds(proficiency?.value ?? 0)},
+                        info1: {class: "hud-info", text: generateDiamonds(rank ?? 0)},
                         info2: {class: "hud-info", text: label('stats.damage') + ' ' + damage},
-                        info3: {class: "hud-info", text: label('stats.injury') + ' ' + injury + (proficiency?.favoured?.value ?
-                                '  ' + coreModule.api.Utils.i18n(proficiency?.favoured?.label) : '')},
+                        info3: {class: "hud-info", text: label('stats.injury') + ' ' + injury + (weaponSkill?.favoured?.value ?
+                                '  ' + coreModule.api.Utils.i18n(weaponSkill.favoured.label ?? 'tor2e.stats.favoured') : '')},
                     };
 
                     this.addActions([action], group)
@@ -401,10 +440,12 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             }
         }
         async _loadArmours(mode = "equipped") {
-            if(this.actor.type === 'character') {
+            const adversary = this.actor.type === 'adversary';
+            if (adversary && mode !== 'equipped') return;
+            if (this.actor.type === 'character' || adversary) {
                 const armours = Array.from(this.actor.items.filter(e => e.type === 'armour'));
                 const group = mode === "equipped" ? this.GROUP.armours : mode === "dropped" ? this.GROUP.dropped : this.GROUP.unequipped;
-                armours.filter(w => (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(armour => {
+                armours.filter(w => adversary || (mode === "equipped" && w?.system?.equipped?.value) || (mode === "unequipped" && !w?.system?.equipped?.value && !w?.system?.dropped?.value) || (mode === "dropped" && w?.system?.dropped?.value)).forEach(armour => {
                     let protection = armour?.system?.protection?.value;
                     if (armour.system.group.value === 'head') {
                         protection += 'D';
@@ -415,7 +456,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                         cssClass: "armour",
                         img: armour.img,
                         description: armour.name,
-                        encodedValue: ['armour', 'character', '', armour.id].join(this.delimiter),
+                        encodedValue: ['armour', this.actor.type, '', armour.id].join(this.delimiter),
                         info1: {text: protection},
                     }], group)
                 })
@@ -434,6 +475,16 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                         encodedValue: ['proficiency', 'character', p].join(this.delimiter),
                         info1: {text: generateDiamonds(proficiency.value)},
                     }], this.GROUP.combatProficiences)
+                }
+                if (game.settings.get('tor2e', 'extendedWeaponSelection')) {
+                    for (const item of this.actor.items.filter(i => i.type === 'skill' && i.system.group?.value === 'combat')) {
+                        this.addActions([{
+                            id: item.id, name: item.name, img: item.img,
+                            encodedValue: ['itemSkill', 'character', '', item.id].join(this.delimiter),
+                            info1: {text: generateDiamonds(item.system.value)},
+                            info2: {text: item.system.favoured?.value ? game.i18n.localize('tor2e.stats.favoured') : ''}
+                        }], this.GROUP.combatProficiences);
+                    }
                 }
             }
         }
@@ -474,6 +525,7 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
                     name: name,
                     img: image,
                     description: name,
+                    tooltip: p === 'parry' ? label('actions.resourceHint') : undefined,
                     encodedValue: ['combatAttribute', actorType, p].join(this.delimiter),
                     info1: {text: '' + value},
                     info2: {text: '' + bonus},
@@ -520,6 +572,17 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         }
         async _loadEquipment() {
             if(this.actor.type === 'character') {
+                for (const mount of this.actor.items.filter(item => item.type === 'mount')) {
+                    const used = mount.system.used?.value;
+                    this.addActions([{
+                        id: mount.id, name: mount.name, img: mount.img,
+                        cssClass: used ? 'toggle active' : 'toggle',
+                        tooltip: label('actions.itemSheetHint'),
+                        encodedValue: ['mount', 'character', '', mount.id].join(this.delimiter),
+                        info1: {text: game.i18n.localize('tor2e.items.mount.vigour') + ' ' + mount.system.vigour.value},
+                        info2: {text: used ? game.i18n.localize('tor2e.items.mount.used') : ''}
+                    }], this.GROUP.equipment);
+                }
                 const equipment = this.actor.items.filter(e => e.type === 'miscellaneous');
                 equipment.forEach( item => {
                     let description = item.system.description.value;
@@ -583,10 +646,9 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
 
         async _loadHealth() {
             if (['character', 'adversary', 'lore', 'npc'].includes(this.actor.type)) {
-                const activeEffects = getActiveStatusIds(this.actor);
                 this._getHealthStatuses([this.actor]).forEach(s => {
                     this.addActions([
-                        this._buildHealthStatusAction(s, activeEffects.includes(s),
+                        this._buildHealthStatusAction(s, hasHealthStatus(this.actor, s),
                             ['health', this.actor.type, s].join(this.delimiter))
                     ], this.GROUP.health);
                 });
@@ -631,7 +693,8 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
             if (this.actor.type === 'character') {
                 if (this?.actor?.inCombat) {
                     const combatant = this.token?.document?.findCombat?.()?.combatant ?? this.token?.combatant;
-                    const stances = combatant ? (Tor2eTokenHudExtension._buildStances(combatant)?.stances ?? []) : [];
+                    if (!combatant?.parent?.getCombatStep()?.currentStepIsCloseCombat) return;
+                    const stances = Tor2eTokenHudExtension._buildStances(combatant)?.stances ?? [];
                     stances.forEach(s => {
                         const bonusLabel = 'tokenActionHud.' +  s?.stance?.title?.replace(".label", ".bonus");
                         const taskLabel = 'tokenActionHud.' +  s?.stance?.title?.replace(".label", ".task");
@@ -705,23 +768,17 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         }
         async _loadTravel(community) {
             if (this.actor.type === 'character' && !game.settings.get('tor2e', 'soloMode')) {
-                const travel = community.system.travel ?? {};
-                const labels = {
-                    "hunters": "hunting",
-                    "guide": "travel",
-                    "scouts": "explore",
-                    "lookouts": "awareness",
-                };
-                Object.keys(labels).forEach(role => {
-                    const players = role === 'guide' ? [travel[role]] : travel[role] ?? [];
+                const travel = travelAssignments(community);
+                Object.keys(roleSkills).forEach(role => {
+                    const players = travel[role];
                     const playerNames = players.map(p => p?.name).join(', ');
                     const playerIds = players.map(p => p?.id);
-                    const skill = coreModule.api.Utils.i18n('tor2e.commonSkills.' + labels[role]);
+                    const skill = coreModule.api.Utils.i18n('tor2e.commonSkills.' + roleSkills[role]);
                     const active = playerIds.includes(this.actor.id);
                     this.addActions([{
                         id: role,
                         cssClass: active ? "travelRole active" : "travelRole",
-                        img: 'systems/tor2e/assets/images/icons/skills/skill-' + labels[role] + '.webp',
+                        img: 'systems/tor2e/assets/images/icons/skills/skill-' + roleSkills[role] + '.webp',
                         name: coreModule.api.Utils.i18n('tor2e.travel.roles.' + role + '.label'),
                         encodedValue: ['community','character', 'travel', role].join(this.delimiter),
                         info1: { class: "hud-info", text:  skill},
@@ -808,10 +865,9 @@ Hooks.once('tokenActionHudCoreApiReady', async (coreModule) => {
         async _loadHealthStatusesForMultiple() {
             const actors = this._getOwnedConditionActors();
             if (!actors.length) return;
-            const activeEffects = actors.flatMap(getActiveStatusIds);
             this._getHealthStatuses(actors).forEach(s => {
                 this.addActions([
-                    this._buildHealthStatusAction(s, activeEffects.includes(s),
+                    this._buildHealthStatusAction(s, actors.some(actor => hasHealthStatus(actor, s)),
                         ['multiple', 'multiple', s].join(this.delimiter))
                 ], this.GROUP.health);
             });

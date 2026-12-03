@@ -40,7 +40,10 @@ test('skill rolls explicitly use the HUD actor', async () => {
     const actor = {id: 'hud-actor'};
     const instance = handler(actor);
     let rolledActor;
-    game.tor2e.macro.utility.rollSkillMacro = async (_, interactive, options, selectedActor) => {rolledActor = selectedActor;};
+    game.tor2e.macro.utility._executeSkillMacro = async (selectedActor, key) => {
+        assert.equal(key, 'awe');
+        rolledActor = selectedActor;
+    };
     await instance._rollSkill('character', 'strength', 'awe');
     assert.equal(rolledActor, actor);
 });
@@ -68,10 +71,30 @@ test('NPC skill adaptation preserves its associated attribute without changing t
         value: 2, associatedStat: {value: 'wits'}, favoured: {value: true}
     }});
     const instance = handler({items: [skill]});
-    game.tor2e.macro.utility._executeSkillMacro = async (_, label, interactive, getSkill) => {
-        assert.deepEqual(getSkill(label), {...skill.system, label: 'Notice', roll: {associatedAttribute: 'wits'}});
+    instance.isShift = true;
+    utility.eventsProcessing.onItemName = async function (_, event) {
+        assert.equal(this.actor, instance.actor);
+        assert.equal(event.currentTarget.closest('.item').dataset.itemId, skill.id);
+        assert.equal(event.currentTarget.dataset.associateAttributeName, 'wits');
+        assert.equal(event.currentTarget.dataset.actionFavouredValue, 'true');
+        assert.equal(event.shiftKey, true);
     };
     await instance._rollSkill('npc', 'wits', 'npc-skill');
+});
+
+test('Wounded forwards the clicked character and modifiers to the system recovery control', async () => {
+    const actor = {type: 'character', isOwner: true};
+    const instance = handler(actor);
+    const calls = [];
+    utility.eventsProcessing.onToggleEffect = async function(event) {
+        calls.push([this.actor, event.currentTarget.dataset.effectId, event.shiftKey, event.altKey]);
+    };
+    for (const event of [{}, {shiftKey: true}, {altKey: true}]) {
+        await instance._handleActionClick(event, 'health|character|wounded');
+    }
+    assert.deepEqual(calls, [
+        [actor, 'wounded', false, false], [actor, 'wounded', true, false], [actor, 'wounded', false, true]
+    ]);
 });
 
 test('rest delegates with an isolated actor context', async () => {
@@ -132,6 +155,20 @@ test('weapon attack delegates directly to the selected actor', async () => {
     assert.equal(attacked, 'Sword');
 });
 
+test('adversary attacks delegate to TOR2E even for weapons flagged as unequipped', async () => {
+    const calls = [];
+    const instance = handler({type: 'adversary',
+        items: [{id: 'spear', name: 'Jagged Spear', system: {equipped: {value: false}}}],
+        attackOpponentWith: async (...args) => calls.push(args)});
+    await instance._handleActionClick({}, 'weapon|adversary||spear');
+    instance.isShift = true;
+    await instance._handleActionClick({}, 'weapon|adversary||spear');
+    assert.deepEqual(calls, [
+        ['Jagged Spear', {automaticDifficultyRoll: false}],
+        ['Jagged Spear', {automaticDifficultyRoll: true}]
+    ]);
+});
+
 test('dropping equipment updates both fields together and disables its effects', async () => {
     const updates = [];
     const effects = [];
@@ -180,7 +217,7 @@ test('Shift-click reaches the system quick-roll path instead of swallowing the a
     const instance = handler({id: 'hero'});
     instance.isShift = true;
     let interactive;
-    game.tor2e.macro.utility.rollSkillMacro = async (_, showOptions) => {interactive = showOptions;};
+    game.tor2e.macro.utility._executeSkillMacro = async (_, key, showOptions) => {interactive = showOptions;};
     await instance._handleActionClick({}, 'skill|character|heart|travel');
     assert.equal(interactive, false);
 });

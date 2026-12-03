@@ -1,6 +1,7 @@
 import {MODULE_ID} from './constants.js';
-import {canView, communityFor, label, openSystemSheet, shareSystemItem} from './features.js';
-import {canEditSkills, canSeeEyeAwareness, getSetting, isAllowedForUser} from './utils.js';
+import {latestEvent, pinnedLog, storeJourneyRole} from './active-journey.js';
+import {canView, canViewEffect, communityFor, label, openSystemSheet, roleSkills, travelAssignments, shareSystemItem} from './features.js';
+import {canEditAdversaryRank, canEditSkills, canSeeEyeAwareness, getSetting, hasHealthStatus, isAllowedForUser} from './utils.js';
 
 const enhancedButtons = new WeakSet();
 const sizedMenuGroups = new WeakSet();
@@ -12,12 +13,27 @@ function actionContext(target, manager) {
     const actor = manager.actor;
     const community = type === 'song' ? communityFor(actor) : null;
     const item = type === 'song' ? community?.items.get(key)
-        : ['weapon', 'armour', 'traits', 'miscellaneous'].includes(type) ? actor?.items.get(itemId)
+        : ['weapon', 'armour', 'mount', 'traits', 'miscellaneous'].includes(type) ? actor?.items.get(itemId)
         : type === 'skill' && actorType === 'npc' ? actor?.items.get(itemId) : null;
     return {type, actorType, key, itemId, actor, community, item};
 }
 
 export function registerInteractions() {
+    Hooks.on('preUpdateItem', storeJourneyRole);
+    Hooks.on('updateItem', (item, changes) => {
+        if (game.user.isGM || !changes.flags?.[MODULE_ID]?.journeyTarget || item.type !== 'journey-log' || game.settings.get('tor2e', 'soloMode')) return;
+        const company = communityFor(null);
+        if (pinnedLog(company)?.uuid !== item.uuid) return;
+        const event = latestEvent(item);
+        if (event?.role && travelAssignments(company)[event.role]?.some(hero => hero.isOwner)) {
+            ui.notifications.info(`${item.name} · ${game.i18n.localize(CONFIG.tor2e.eventTypes[event.type])} · ${game.i18n.localize('tor2e.commonSkills.' + roleSkills[event.role])}`);
+        }
+    });
+    for (const hook of ['createChatMessage', 'updateChatMessage', 'deleteChatMessage']) {
+        Hooks.on(hook, message => {
+            if (message.flags?.tor2e?.combatKey || message.flags?.[MODULE_ID]) Hooks.callAll('forceUpdateTokenActionHud');
+        });
+    }
     Hooks.on('tokenActionHudCoreActionContextMenu', (items, manager) => {
         const menu = (name, predicate, run, icon = 'fa-solid fa-arrow-right') => items.push({
             label: 'tokenActionHud.tor2e.actions.' + name,
@@ -42,15 +58,20 @@ export function registerInteractions() {
             menu(command, c => ['weapon', 'armour'].includes(c.type) && c.actor?.type === 'character' && c.item?.isOwner,
                 c => manager.rollHandler._setItemStatus(c.item.id, 'system.equipped.value', equipped, 'system.dropped.value', dropped));
         }
-        menu('toggleFavoured', c => c.type === 'skill' && canEditSkills(c.actor),
-            c => manager.rollHandler._toggleFavouredSkill(c.actorType, c.itemId), 'fa-solid fa-star');
+        menu('toggleFavoured', c => (c.type === 'skill' && canEditSkills(c.actor)) || canEditAdversaryRank(c.actor, c.type),
+            c => c.actor.type === 'adversary' ? manager.rollHandler._editAdversarySkill(c.type, c.itemId || c.key)
+                : manager.rollHandler._toggleFavouredSkill(c.actorType, c.itemId), 'fa-solid fa-star');
         menu('toggleMagical', c => c.type === 'skill' && c.actor?.type === 'character' && canEditSkills(c.actor),
             c => manager.rollHandler._toggleMagicalSkill(c.itemId), 'fa-solid fa-wand-magic-sparkles');
         for (const [name, direction] of [['increaseRank', 1], ['decreaseRank', -1]]) {
-            menu(name, c => canEditSkills(c.actor) && (c.type === 'skill' || (c.type === 'proficiency' && c.key !== 'brawling')),
-                c => manager.rollHandler._changeSkillRank(c.actorType, c.type === 'skill' ? c.itemId : c.key, direction, c.type),
+            menu(name, c => canEditAdversaryRank(c.actor, c.type)
+                    || (canEditSkills(c.actor) && (c.type === 'skill' || (c.type === 'proficiency' && c.key !== 'brawling'))),
+                c => c.actor.type === 'adversary' ? manager.rollHandler._editAdversarySkill(c.type, c.itemId || c.key, direction)
+                    : manager.rollHandler._changeSkillRank(c.actorType, c.type === 'skill' ? c.itemId : c.key, direction, c.type),
                 direction > 0 ? 'fa-solid fa-plus' : 'fa-solid fa-minus');
         }
+        menu('toggleMountUsed', c => c.type === 'mount' && c.item?.type === 'mount' && c.item.isOwner,
+            c => manager.rollHandler._toggleUsedItem(c.actor, c.item), 'fa-solid fa-check');
         menu('toggleUsed', c => c.type === 'song' && c.community?.isOwner,
             c => manager.rollHandler._toggleSongUsed(c.key), 'fa-solid fa-check');
         menu('toggleAbility', c => c.item?.type === 'fell-ability' && c.item.isOwner,
@@ -63,12 +84,13 @@ export function registerInteractions() {
             menu(name, c => c.type === 'effect' && c.actor?.isOwner && isAllowedForUser('displayPlayerEffects'),
                 c => c.actor.toggleStatusEffect(c.key, {active, overlay: getSetting('addOverlayOnEffects')}));
         }
-        menu('openItem', c => c.type === 'hud' && ['sheet', 'task', 'roleRoll'].includes(c.actorType),
+        menu('openItem', c => c.type === 'hud' && ['sheet', 'task', 'roleRoll'].includes(c.actorType)
+            && (!c.key?.includes('.ActiveEffect.') || canViewEffect(c.actor?.effects?.find(effect => effect.uuid === c.key))),
             async c => openSystemSheet(await fromUuid(c.key)), 'fa-solid fa-book-open');
         menu('share', c => c.type === 'hud' && c.actorType === 'task',
             async c => shareSystemItem(c.actor, await fromUuid(c.key)), 'fa-solid fa-comment');
         menu('toggleEffect', c => c.type === 'hud' && c.actorType === 'sheet' && c.actor?.isOwner
-            && Boolean(c.actor.effects?.find(effect => effect.uuid === c.key)) && isAllowedForUser('displayPlayerEffects'),
+            && canViewEffect(c.actor.effects?.find(effect => effect.uuid === c.key)),
             c => {
                 const effect = c.actor.effects.find(effect => effect.uuid === c.key);
                 return effect.update({disabled: !effect.disabled});
@@ -78,7 +100,7 @@ export function registerInteractions() {
     // Ignore Core's layout-only actor flag updates to avoid rebuilding in response to
     // saving the HUD itself. Document changes still refresh community-derived actions.
     Hooks.on('updateActor', (actor, changes) => {
-        if (['system', 'ownership', 'name', 'img', 'type'].some(key => Object.hasOwn(changes, key))) {
+        if (changes.flags?.[MODULE_ID] || ['system', 'ownership', 'name', 'img', 'type'].some(key => Object.hasOwn(changes, key))) {
             Hooks.callAll('forceUpdateTokenActionHud');
         }
     });
@@ -149,6 +171,13 @@ export function registerInteractions() {
         }
         const header = root?.querySelector('[data-part="characterName"]');
         const actor = app.hudManager?.actor;
+        if (actor?.type === 'adversary') {
+            for (const [id, label] of [['weapons', 'tor2e.actors.sections.weapons'], ['armours', 'tor2e.items.armours.title']]) {
+                const group = root?.querySelector('[data-nest-id="combat_' + id + '"]');
+                const title = group?.querySelector('.tah-list-subgroup-title-text, .tah-subgroup-button .tah-button-text');
+                if (title) title.textContent = game.i18n.localize(label);
+            }
+        }
         if (!header) return;
         header.querySelector('.tor2e-resource-summary')?.remove();
         if (!canView(actor)) return;
@@ -181,9 +210,9 @@ export function registerInteractions() {
             const hope = actor.system.resources?.hope;
             if (hope) addResource(game.i18n.localize(hope.label ?? 'tor2e.actors.stats.hope'), actor.extendedData?.getHopePoint?.() ?? hope.value,
                 hope.max, 'system.resources.hope.value');
-            const conditions = isAllowedForUser('displayPlayerHealthEvents') ? ['weary', 'miserable', 'wounded', 'poisoned'] : [];
+            const conditions = isAllowedForUser('displayPlayerHealthEvents') ? ['weary', 'miserable', 'wounded', 'poisoned', 'daunted'] : [];
             for (const status of conditions) {
-                if (!actor.hasStatusEffectById?.(status)) continue;
+                if (!hasHealthStatus(actor, status)) continue;
                 const badge = document.createElement('span');
                 badge.className = 'tor2e-summary-condition';
                 const definition = CONFIG.statusEffects.find(effect => effect.id === status);

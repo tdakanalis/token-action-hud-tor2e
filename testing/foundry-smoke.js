@@ -267,7 +267,9 @@ export async function runSmokeTests() {
                 clearTimeout(engagementTimer);
             }
             check(combatant.getCombatData().engagedWith.length === 1, 'Engagement not set.');
+            await combat.startCombat();
             await rollHandler(hero)._setStance('character', 'Tor2eOpenStance');
+            check(adversaryToken.combatant.getStance().class === 'Tor2eOpenStance', 'Opponent stance not synchronized.');
             check(combatant.getStance().class === 'Tor2eOpenStance', 'Stance not set.');
             heroToken.control({releaseOthers: true});
             adversaryToken.setTarget(true, {releaseOthers: true});

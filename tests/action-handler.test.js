@@ -26,13 +26,14 @@ hooks.deregister();
 delete globalThis.Hooks;
 
 function makeHandler({mode = 'equipped', type = 'character', proficiency, group = 'swords'} = {}) {
+    game.settings = {get: () => false};
     const weapon = {
         id: 'weapon-1', type: 'weapon', name: 'Sword', img: 'sword.webp',
         system: {
             group: {value: group}, equipped: {value: mode === 'equipped'},
             dropped: {value: mode === 'dropped'}, damage: {value: 5},
             injury: {value: 16}, description: {value: 'A sword'},
-            skill: type === 'adversary' ? proficiency : {value: 5}
+            skill: type === 'adversary' ? proficiency : {value: 5, favoured: proficiency?.favoured}
         }
     };
     const handler = new TOR2EActionHandler();
@@ -84,6 +85,16 @@ test('adversary weapon without a skill keeps the weapon visible', async () => {
     await handler._loadWeapons();
     assert.equal(handler.actions.length, 1);
     assert.equal(handler.actions[0].info1.text, '◇◇◇◇◇◇');
+});
+
+test('adversary weapons appear once in the attack group regardless of gear flags', async () => {
+    for (const mode of ['equipped', 'unequipped', 'dropped']) {
+        const handler = makeHandler({mode, type: 'adversary', proficiency: {value: 3}});
+        for (const group of ['equipped', 'unequipped', 'dropped']) await handler._loadWeapons(group);
+        assert.deepEqual(handler.actions.map(action => [action.group.id, action.encodedValue]), [
+            ['weapons', 'weapon|adversary||weapon-1']
+        ]);
+    }
 });
 
 function prepareBuild(type) {

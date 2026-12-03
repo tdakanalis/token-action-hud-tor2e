@@ -1,72 +1,121 @@
-# Token Action HUD for TOR2E
+# Player’s guide
 
-User guide for players and Loremasters
+**Token Action HUD for The One Ring, Second Edition**
 
-Token Action HUD brings frequently used actions for The One Ring 2nd Edition into a movable toolbar on the Foundry canvas. The available menus depend on the selected token, your Foundry permissions, and the world settings.
+Select your hero, make your first roll, and keep the company moving. Start with the first lesson. After that, open the page for whatever is happening at the table.
 
-## Install and set up
+![A company of travellers above a river valley with the current character HUD in the foreground.](illustrations/player-cover.jpg)
 
-1. In Foundry Setup, install **The One Ring 2nd Edition** from Game Systems.
-2. Install **socketlib**, **Token Action HUD Core**, and **Token Action HUD for TOR2E** from Add-on Modules. To install this module by manifest, use the [latest release manifest](https://github.com/tdakanalis/token-action-hud-tor2e/releases/latest/download/module.json).
-3. Launch your TOR2E world. The Loremaster enables the modules in **Game Settings → Manage Modules** and reloads the world.
-4. Select a token you own. Use Core's HUD settings to adjust the layout, scale, style, and opening direction. Unlock the HUD to move it or customize its groups, then lock it for play.
+For Token Action HUD for TOR2E v1.8.0. This edition adds action search, private company roll requests, the active Journey Log, and links to the chat card for each hit.
 
-This release was tested in Foundry 14.367 with TOR2E 6.3.0 and HUD Core 2.1.1. The manifest retains the previous minimum versions. The full browser suite has not been run on older combinations. The HUD context menu requires Core 2.1, and the native journey-event shortcut requires TOR2E 6.
+**In this guide**
 
-## At the table
+1. [Make your first roll](#make-your-first-roll)
+2. [Find a skill or answer a request](#find-a-skill-or-answer-a-request)
+3. [Take your turn in combat](#take-your-turn-in-combat)
+4. [Travel with the company](#travel-with-the-company)
+5. [Tend to your hero](#tend-to-your-hero)
+6. [Keep this page handy](#keep-this-page-handy)
 
-| Menu | What you can do |
+## Make your first roll
+
+*Your company has reached a ford. The Loremaster asks whether anyone notices movement on the far bank. Try Awareness.*
+
+![Player HUD detail. 1. Skills opens the skill list. 2. Awareness is the button to roll.](illustrations/player-first-roll.jpg)
+
+1. **Select your hero on the map.** Look for your hero’s name above the toolbar. If you see another name, click your own token before rolling.
+2. **Open Skills and click Awareness.** Move the pointer over **Skills** to reveal the menu in the default layout. Click the skill’s name. Its filled diamonds show your rank. In the illustration, Rowan has three ranks in Awareness.
+3. **Choose how to roll.** The TOR2E roll window lets you review the difficulty and decide whether to spend Hope. Choose **Roll** and look in chat for the result. For a practice run, choose **Cancel**.
+
+### Keep your bearings
+
+Click the **Endurance** or **Hope** total beside your name to find that resource on your sheet. Click the map to dismiss a menu. If the toolbar disappears, select your hero again.
+
+**No toolbar?** Ask the Loremaster to check that you own the hero and that the HUD is enabled. Once the toolbar appears, you can learn the rest during play.
+
+## Find a skill or answer a request
+
+*“Everyone, roll Awareness.” Sometimes the Loremaster sends that request straight to your hero.*
+
+![The action finder showing Awareness and its menu path beneath the search field.](illustrations/player-search.jpg)
+
+### When you choose the action
+
+Press **Alt + K**, or click the magnifying glass beside the hero’s name. Type **Awareness**. The result shows which menu it belongs to. Use the arrow keys to select it and **Enter** to open the roll window. **Esc** closes the finder. You can change the shortcut in Foundry’s keybindings.
+
+### When the Loremaster asks the company
+
+1. Select the hero who was asked. Open **Skills → Requested rolls**.
+2. Click **Awareness** within **Requested rolls**. This tells the Loremaster which request you are answering.
+3. Use your usual Hope and roll options. Finishing the roll clears the prompt for that hero. If you cancel, you can come back to it.
+
+**Playing with blind rolls?** The request reports completion. TOR2E and Foundry still handle who can see the dice result.
+
+## Take your turn in combat
+
+*An orc closes on your hero. Your weapon, stance and the hit you may need to defend against all live under Combat.*
+
+![Combat menu details showing Rowan’s equipped sword and the numbered Protection roll for one hit.](illustrations/player-combat.jpg)
+
+1. **Choose your opponent.** Target the foe on the map. If the Loremaster has already engaged you, you can pick a visible foe under **Combat → Engagements**.
+2. **Choose how to fight.** In close combat, open **Stances** to choose your stance. **Combat tasks** shows the available tasks for it. Choosing a task shares its description and opens its skill roll when it has one. Agree its consequences with the Loremaster.
+3. **Attack with your equipped weapon.** Click the weapon’s name and confirm the TOR2E attack roll. If it is under **Unequipped** or **Dropped**, right-click it and choose **Equip** first.
+
+### When a piercing hit lands on you
+
+Keep your **defending hero** selected. Under **Combat → Resolve this attack**, choose **Protection roll** for the relevant hit. It takes you to the matching chat card. Click the Protection roll **on that card**. If two hits are waiting, their numbered entries help you resolve each separately.
+
+The ordinary **Protection** button under Combat is also available for a standalone test. Use the linked entry when answering a particular hit.
+
+## Travel with the company
+
+*Before setting out, check your job. At a journey event, the hero with the relevant role takes the roll.*
+
+![Community menu details showing a travel role, the assigned event skill and Fellowship Points.](illustrations/player-travel.jpg)
+
+1. **Find your role.** Open **Community → Travel**. Look for your hero’s name. The Guide uses **Travel**, Scouts **Explore**, Hunters **Hunting**, and Lookouts **Awareness**. Click your assigned role for its skill roll.
+2. **Follow the right log.** When the Loremaster pins a log, **Community → Active journey** shows it along with your role skill. Click the log’s name to read it.
+3. **Answer an event.** When the event calls for your role, look for the notification and the event name on your skill button under **Active journey**. Click the skill, roll, and tell the table what happened. The Loremaster records the result.
+
+### Around the campfire
+
+Open **Songs** and click a company song to perform it. The song type appears on its button. **Company** opens member sheets you can view. **Fellowship phase** brings together your available undertakings, standings and company contacts.
+
+**No travel role?** Check that your hero belongs to the current company and has an assignment. A Loremaster can check both on the Community sheet. Group roles are hidden in solo play.
+
+## Tend to your hero
+
+*At the end of a hard day, you may need to rest, recover Hope or check a wound.*
+
+![Miscellaneous menu details showing the Short rest button and the Wounded health control.](illustrations/player-care.jpg)
+
+**To rest**, open **Miscellaneous → Rest** and choose **Short** or **Prolonged** as agreed at the table. Follow the prompts on the TOR2E window. If you see **Ask the Loremaster**, have them run the rest for your hero.
+
+**To recover Hope from the company**, open **Community**. **Fellowship Points** opens the company sheet. **Recover Hope from Fellowship** starts recovery when you own both your hero and the active company. Ask the Loremaster to handle it if you only have viewing access.
+
+**To check an existing wound**, open **Miscellaneous → Health → Wounded**. On a wounded hero this opens the system’s wound-duration controls. Ask the Loremaster if health controls are hidden for players.
+
+### Between adventures
+
+Right-click an owned skill and choose **Increase rank** or **Decrease rank** when an advancement calls for it. If those commands are hidden, ask the Loremaster about skill edits. You can still roll the skill. To remind the table what a virtue or distinctive feature does, click it under **Traits** to share the description in chat.
+
+**Checking an effect?** Open **Miscellaneous → Active effects**. Click its name to read the effect. If you own it and your table allows effect changes, right-click for **Enable / disable effect**.
+
+## Keep this page handy
+
+*Choose the row that sounds like what you want to do.*
+
+| I want to… | Where to go |
 | --- | --- |
-| **Stats** | Check attributes, resources, Valour, Wisdom, and advancement. Click a resource to find its field on the native sheet. The HUD header also shows key resource totals and permitted conditions. |
-| **Skills** | Roll common skills on a hero or the skill items on an NPC. Right-click a skill for editing commands when you have permission. |
-| **Combat** | Roll attacks, Protection, and combat proficiencies. Manage equipment, choose a stance during combat, and select a visible engaged foe. Combat tasks show those that fit the active stance and use the appropriate TOR2E skill roll when one is associated. |
-| **Traits** | Read or share traits, rewards, virtues, and applicable abilities. Adversaries can show a fell ability's cost and active state. |
-| **Miscellaneous** | Open equipment, rest, manage permitted health and token effects, and view active effects. Loremasters get group condition controls with multiple eligible actors selected. |
-| **Community** | Check travel roles, Fellowship Points, songs, company members, journey logs, mounts, and available Fellowship-phase entries. |
-| **Macros** | Run macros you are allowed to execute. They appear in their Foundry folders. |
+| Find any action on my current HUD | **Alt + K** or the magnifying glass. Type part of its name. |
+| Answer a roll the Loremaster sent | **Skills → Requested rolls** on the invited hero. |
+| Use or equip my sword | **Combat**. Click an equipped weapon to attack, or right-click stored gear for **Equip**. |
+| Defend against a particular hit | **Combat → Resolve this attack → Protection roll**, then roll on the chat card. |
+| See Hope, Endurance or advancement | Click a header total or open **Stats**. |
+| Read an item or share a trait | Right-click the item for **Open sheet** or **Share description in chat** where offered. |
+| Find my pony, journal or company song | **Community** for company documents, **Miscellaneous** for personally owned mounts. |
+| Run one of my Foundry macros | **Macros**, then its folder and name. |
 
-Use **left-click** for the main action, **Shift-click** for a quick roll where offered, and **right-click** or **Shift+F10** on a focused button for secondary commands. The context menu stays open alongside its source group. On Core 2.0, context commands are unavailable and supported modifier shortcuts still work.
+**Using a keyboard?** Focus a button and press **Shift + F10** for its secondary actions. The right-click and keyboard context menus require HUD Core 2.1 or later.
 
-| Where | Shortcut |
-| --- | --- |
-| Weapon or armour | **Ctrl-click** equips, **Alt-click** unequips, and **Shift-click** drops it. |
-| Skill or proficiency rank diamonds | **Alt-click** increases the rank. **Alt+Shift-click** decreases it. You can also choose the named commands from the context menu. |
-| Skill | **Alt-click** toggles Favoured. **Ctrl-click** toggles Magical for heroes. |
-| Song | **Alt-click** toggles Used when you own the company. |
-
-## Combat and group actions
-
-During combat, select your hero to see their stance and available combat tasks. Selecting a foe from **Engagements** targets it, and **Clear targets** clears your current targets. Loremasters can manage combat membership and engagements. Select several eligible tokens for bulk health and token effect controls. The explicit **Apply** and **Remove** commands let you set a condition across a mixed selection. Combat tasks share the system's item card and open the associated roll. Apply the task's consequences at the table.
-
-## Company, travel, and rest
-
-- **Travel** shows the four roles and their assignments. Click your assigned role to roll its skill. Other role buttons open the company sheet. Group roles are hidden in solo mode.
-- **Fellowship Points** shows current and maximum points. Click it to open the company sheet. **Recover Hope from Fellowship** opens TOR2E's recovery dialog when you own the hero and company.
-- **Short** and **Prolonged** use TOR2E's rest actions. If the native flow requires company ownership you lack, the button says **Ask the Loremaster**. Ask the Loremaster to run the rest or recovery for you.
-- **Songs** lists each song with its type on the button. Players perform with their assigned company character. Loremasters can choose the performer.
-- **Company** links to visible member sheets. By default, players see exact Endurance and Hope for owned characters. Loremasters can share those totals for other visible members.
-- **Journeys & Mounts** opens the associated sheets. Loremasters can open the native journey-event roll on TOR2E 6. Record the outcome in the journey log.
-- **Fellowship Phase** links to your available undertakings and standings and to visible company contacts.
-
-## World settings and permissions
-
-Loremasters can find these options under **Game Settings → Configure Settings → Token Action HUD TOR2e**.
-
-| Setting | Default and effect |
-| --- | --- |
-| **Allow players to apply health statuses** | On. Shows player health controls, warning indicators, and header badges. Changes require ownership of the actor. |
-| **Allow players to apply effects** | On. Shows player token effects and visible active effects. Changes require ownership. |
-| **Allow players to see Eye Awareness** | Off. Players need company access, this option enabled, and TOR2E's **Loremaster-only Eye Awareness** option disabled when available. |
-| **Enable token overlay for effect statuses** | On. Uses a token overlay when applying an effect from the HUD. |
-| **Share company resource totals** | Off. When enabled, players can see Endurance and Hope for other members whose sheets they can view. |
-| **Allow player skill edits from the HUD** | On. Controls rank edits and Favoured and Magical toggles for owned actors. Skill and proficiency rolls remain available when edits are off. |
-
-Bulk condition changes, combat administration, and journey-event rolls are Loremaster controls. The HUD respects Foundry ownership and Observer access for sheets and company members. HUD settings govern this toolbar; the TOR2E sheets and Foundry document permissions have their own controls.
-
-## Troubleshooting
-
-- **No HUD:** Check that the required modules are active, the world uses TOR2E, and you have selected an owned token. Check the Core HUD settings.
-- **Missing action:** Check the actor type, combat stance, ownership, and the relevant world setting. Some actions appear only when there is a matching item or document.
-- **Missing company or travel actions:** Check the current company, the selected hero's membership, and solo mode.
-- **Rest or recovery is unavailable:** Ask the Loremaster to run it. Observer access to the company lets you see its details; spending its Fellowship Points requires ownership.
-- **Something still fails:** Include your Foundry, TOR2E, HUD Core, and HUD module versions, actor type, action, and any console error in a [GitHub issue](https://github.com/tdakanalis/token-action-hud-tor2e/issues).
+**Looking for a missing button?** Start with the name above the toolbar. Actions follow the selected actor, equipment, phase of combat and permissions. If you can do it on your sheet, tell the Loremaster which token and HUD menu you tried.

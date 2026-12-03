@@ -38,6 +38,10 @@ export function getActiveStatusIds(actor) {
         .filter(Boolean);
 }
 
+export function hasHealthStatus(actor, status) {
+    return actor.hasStatusEffectById?.(status) ?? getActiveStatusIds(actor).includes(status);
+}
+
 export function isAllowedForUser(label) {
     // Loremasters always see everything; the world setting only gates players.
     return game.user.isGM || getSetting(label);
@@ -52,6 +56,11 @@ export function canSeeEyeAwareness() {
 
 export function canEditSkills(actor) {
     return Boolean(actor && (game.user.isGM || actor.isOwner) && isAllowedForUser('allowPlayerCharacterEdits'));
+}
+
+export function canEditAdversaryRank(actor, type) {
+    return game.user.isGM && actor?.type === 'adversary'
+        && (type === 'weapon' || (type === 'adversarySkill' && game.settings.get('tor2e', 'useAdversarySkills')));
 }
 
 export function getCurrentCommunity() {

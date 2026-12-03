@@ -2,6 +2,23 @@
   "tokenActionHud": {
     "tor2e": {
       "macros": "Macros",
+      "search": {
+        "find": "Find a HUD action",
+        "keys": "↑ ↓ to select · Enter to use · Esc to close",
+        "empty": "No matching actions"
+      },
+      "rollRequest": {
+        "ask": "Ask the company for a roll",
+        "send": "Request roll",
+        "requested": "Roll requested",
+        "skill": "Common skill",
+        "heroes": "Choose heroes",
+        "missing": "Removed hero",
+        "complete": "Completed",
+        "waiting": "Waiting",
+        "close": "Close request",
+        "keep": "Keep request"
+      },
       "settings": {
         "displayPlayerHealthEvents": {
           "title": "Allow players to apply health statuses",
@@ -29,6 +46,10 @@
         }
       },
       "groups": {
+        "pendingAttacks": "Resolve this attack",
+        "activeJourney": "Active journey",
+        "companyRolls": "Company rolls",
+        "requestedRolls": "Requested rolls",
         "activeEffects": "Active effects",
         "combatTasks": "Combat tasks",
         "engagements": "Engagements",
@@ -45,7 +66,10 @@
         "inactive": "Inactive",
         "active": "Active",
         "disabled": "Disabled",
-        "suppressed": "Suppressed"
+        "suppressed": "Suppressed",
+        "activePatron": "Active patron",
+        "patron": "Patron",
+        "connection": "Connection"
       },
       "stats": {
         "cost": "Cost",
@@ -53,10 +77,16 @@
         "injury": "Injury"
       },
       "actions": {
+        "protection": "Protection roll",
+        "pinJourney": "Follow journey",
+        "unpinJourney": "Stop following",
+        "recordJourney": "Record event result",
+        "damage": "Apply damage",
+        "attackCardHint": "Open the original attack in chat. Use the card for Protection or right-click it to apply damage.",
         "toggleMagical": "Toggle magical skill",
         "recoverHope": "Recover Hope from Fellowship",
-        "journeyEvent": "Roll journey event",
-        "journeyEventHint": "Open the system's journey event roll. Use the journey log sheet to record events.",
+        "journeyEvent": "Add event with roll",
+        "journeyEventHint": "Roll a journey event and add it to this log.",
         "openItem": "Open sheet",
         "share": "Share description in chat",
         "equip": "Equip",
@@ -66,6 +96,7 @@
         "increaseRank": "Increase rank",
         "decreaseRank": "Decrease rank",
         "rankHint": "Alt-click the diamonds to increase rank; Alt+Shift-click to decrease. Right-click for named rank controls.",
+        "toggleMountUsed": "Toggle mount used",
         "toggleUsed": "Toggle song used",
         "toggleAbility": "Toggle ability active",
         "abilityResource": "Manage Hate / Resolve",
@@ -83,6 +114,7 @@
         "restBlocked": "Ask the Loremaster",
         "failed": "The action could not be completed. Check the notification or console for details.",
         "rollHint": "Click to open the system roll dialog. Right-click for secondary actions; keyboard: Shift+F10.",
+        "itemSheetHint": "Click to open the item sheet.",
         "rollOnlyHint": "Click to open the system roll dialog.",
         "resourceHint": "Click to open the system's controls for this value."
       },
@@ -105,7 +137,7 @@
             "task": "Prepare Shot"
           },
           "skirmish": {
-            "bonus": "Ranged only; Your ranged attacks: -1d; Enemy melee attacks vs you: -1d",
+            "bonus": "Ranged attacks only. Apply the one-die penalties for your ranged attacks and incoming melee attacks manually when applicable.",
             "task": "Gain Ground"
           }
         },
