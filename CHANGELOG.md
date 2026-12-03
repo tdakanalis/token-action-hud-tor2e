@@ -1,3 +1,10 @@
+## [1.8.1](https://github.com/tdakanalis/token-action-hud-tor2e/compare/v1.8.0...v1.8.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **hud:** keep the action search icon clear of the menu row ([0a73763](https://github.com/tdakanalis/token-action-hud-tor2e/commit/0a73763555740a58a85a7f1399fb6d1d43a376b4))
+
 # [1.8.0](https://github.com/tdakanalis/token-action-hud-tor2e/compare/v1.7.3...v1.8.0) (2026-12-03)
 
 
