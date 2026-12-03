@@ -7,9 +7,10 @@ This module brings frequently used actions for The One Ring 2nd Edition into a m
 ![LM Combat Utils](.github/readme/lm-combat-utils.gif)
 ![Equip, Unequip, Drop](.github/readme/equip-unequip-drop.gif)
 
-## User guide
+## Illustrated guides
 
-Read the [illustrated user manual and installation guide](docs/token-action-hud-tor2e-manual.pdf) for v1.7.0. The [online quick reference](docs/user-guide.md) covers the same release.
+- **Players** — Start with an Awareness roll, then learn to attack, defend, travel and care for your hero. [Player’s guide (PDF)](docs/token-action-hud-tor2e-manual.pdf) · [Read online](docs/user-guide.md)
+- **Loremasters** — Set up the table, choose player permissions, request company rolls and run encounters and journeys. [Loremaster’s guide (PDF)](docs/token-action-hud-tor2e-loremaster-guide.pdf) · [Read online](docs/loremaster-guide.md)
 
 ## Features
 
